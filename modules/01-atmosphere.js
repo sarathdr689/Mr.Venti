@@ -5,6 +5,10 @@ const dryAir = [
   { name: "Argon", symbol: "Ar", percentage: "0.93%", color: "#4ade80" },
 ];
 
+const airMasses = [1, 10, 100, 1000, 10000, 100000];
+const roomAirGramsPerLitre = 1.2;
+const formatVolume = new Intl.NumberFormat("en", { maximumSignificantDigits: 2 });
+
 const landscape = `<svg class="land" viewBox="0 0 900 450" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustrated clear sky, mountains, waterfall and river"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#269cd9"/><stop offset="1" stop-color="#e0faff"/></linearGradient><linearGradient id="rock" x2="0" y2="1"><stop stop-color="#758f9e"/><stop offset="1" stop-color="#355b64"/></linearGradient><linearGradient id="grass" x2="0" y2="1"><stop stop-color="#89c96a"/><stop offset="1" stop-color="#267a65"/></linearGradient><linearGradient id="water" x2="0" y2="1"><stop stop-color="#b5f7ff"/><stop offset="1" stop-color="#258eb4"/></linearGradient></defs><rect width="900" height="450" fill="url(#sky)"/><circle cx="755" cy="74" r="42" fill="#fff6b7"/><circle cx="755" cy="74" r="65" fill="#fff6b7" opacity=".15"/><g fill="#fff" opacity=".8"><path d="M20 87Q35 57 60 70Q76 40 103 66Q130 62 145 90Z"/><path d="M400 62Q420 35 445 52Q463 26 490 52Q521 48 530 65Z"/></g><path d="M0 270L158 86L286 241L410 55L588 259L728 100L900 260V450H0Z" fill="#81a8bf"/><path d="M0 302L136 180L251 320L410 95L565 260L683 139L900 300V450H0Z" fill="url(#rock)"/><path d="M348 166L410 95L478 178L438 158L410 170L391 150Z M642 189L683 139L735 199L691 184L672 196Z" fill="#f7fcff"/><path d="M0 313Q110 265 229 333T472 311Q625 277 900 320V450H0Z" fill="url(#grass)"/><path d="M616 230L773 230L803 365L600 362Z" fill="#54757a"/><path d="M665 230Q657 268 661 295T646 365H705Q715 317 704 285T718 230Z" fill="#c8faff"/><path class="cascade" d="M679 231Q666 268 678 298T663 363M700 232Q687 270 697 298T687 363" stroke="#fff" stroke-width="8" stroke-dasharray="24 15" fill="none"/><path d="M650 354Q752 341 785 389T900 430V450H451Q522 398 650 354Z" fill="url(#water)"/><g stroke="#e3ffff" opacity=".6" fill="none"><path d="M655 376q70 -12 101 3M595 407q130 -15 205 4M506 438q128 -17 260 2"/></g><g fill="#276b58"><path d="M29 392l25 -77 27 77zM96 382l19 -59 21 59zM836 370l24 -75 25 75z"/></g></svg>`;
 
 const styles = `
@@ -76,7 +80,15 @@ const styles = `
     background: #163b53; color: inherit; font: inherit; font-weight: 650; cursor: pointer;
   }
   .mass-demo button:disabled { opacity: .55; cursor: default; }
-  .mass-demo .pump-air { background: #facc15; border-color: #fef08a; color: #172531; }
+  .mass-demo .mass-primary { background: #facc15; border-color: #fef08a; color: #172531; }
+  .mass-navigation { display: flex; justify-content: flex-end; }
+  .air-mass-table { width: 100%; border-collapse: collapse; text-align: left; }
+  .air-mass-table th, .air-mass-table td { padding: 7px 12px; }
+  .air-mass-table thead { background: #1c4b63; color: #e8f8ff; }
+  .air-mass-table tbody { background: #123c53; }
+  .air-mass-table tbody tr + tr { border-top: 1px solid #58819a70; }
+  .air-mass-table tbody th { font-weight: 750; }
+  .air-mass-table td { font-variant-numeric: tabular-nums; }
   .mass-experiment { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: center; }
   .ball-stage {
     display: grid; justify-items: center; align-content: center; gap: 4px;
@@ -214,10 +226,32 @@ class AtmosphereModule extends HTMLElement {
             </dl>
           </div>
           <div class="mass-controls">
-            <button class="pump-air" id="pump-air" type="button">Pump air</button>
+            <button class="mass-primary" id="pump-air" type="button">Pump air</button>
             <button id="deflate" type="button" disabled>Deflate</button>
           </div>
           <p>The shell already has mass. As you pump air in, the ball gets bigger and gains mass. The amounts shown are examples.</p>
+          <div class="mass-navigation">
+            <button class="mass-primary" id="see-air-masses" type="button">Next →</button>
+          </div>
+        </section>
+        <section class="mass-demo" id="air-mass-examples" aria-labelledby="air-mass-title" hidden>
+          <header>
+            <h3 id="air-mass-title" tabindex="-1">Mass of air</h3>
+            <button id="back-to-football" type="button">Back to football</button>
+          </header>
+          <p>About 1.2 g of air fits in a 1-litre bottle at room temperature and sea-level pressure.</p>
+          <table class="air-mass-table">
+            <thead><tr><th scope="col">Mass of air</th><th scope="col">Space it fills (approx.)</th></tr></thead>
+            <tbody>
+              ${airMasses.map(grams => {
+                const useKilograms = grams >= 1000;
+                const mass = useKilograms ? `${grams / 1000} kg` : `${grams} g`;
+                const litres = grams / roomAirGramsPerLitre;
+                const volume = useKilograms ? `${formatVolume.format(litres / 1000)} m³` : `${formatVolume.format(litres)} L`;
+                return `<tr><th scope="row">${mass}</th><td>${volume}</td></tr>`;
+              }).join("")}
+            </tbody>
+          </table>
         </section>
         <ul class="gas-bubbles" role="list" aria-label="Approximate dry air composition" tabindex="-1" hidden>
           ${dryAir.map(({ name, symbol, percentage, color }) => `
@@ -353,6 +387,10 @@ class AtmosphereModule extends HTMLElement {
     const demo = root.getElementById("mass-demo");
     const title = root.getElementById("mass-title");
     const back = root.getElementById("back-to-questions");
+    const next = root.getElementById("see-air-masses");
+    const examples = root.getElementById("air-mass-examples");
+    const examplesTitle = root.getElementById("air-mass-title");
+    const backToFootball = root.getElementById("back-to-football");
     const pump = root.getElementById("pump-air");
     const deflate = root.getElementById("deflate");
     const ball = demo.querySelector(".football");
@@ -388,6 +426,16 @@ class AtmosphereModule extends HTMLElement {
       air.hidden = false;
       questions.hidden = false;
       open.focus({ preventScroll: true });
+    });
+    next.addEventListener("click", () => {
+      demo.hidden = true;
+      examples.hidden = false;
+      examplesTitle.focus({ preventScroll: true });
+    });
+    backToFootball.addEventListener("click", () => {
+      examples.hidden = true;
+      demo.hidden = false;
+      next.focus({ preventScroll: true });
     });
     pump.addEventListener("click", () => showPumpCount(pumps + 1));
     deflate.addEventListener("click", () => {
