@@ -47,12 +47,64 @@ const styles = `
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; list-style: none;
   }
   .air-questions:focus { outline: none; }
-  .air-questions li {
+  .air-questions li { display: grid; }
+  .air-questions span, .air-questions button {
     display: grid; place-items: center; padding: 14px 12px; text-align: center;
     border: 1px solid #c1edff; border-radius: 24px; background: #092b43f2;
     color: #f2fdff; font-size: clamp(1rem, 2.4vw, 1.3rem); font-weight: 750;
     box-shadow: 0 8px 24px #12334445;
   }
+  .air-questions button { font-family: inherit; cursor: pointer; }
+  .air-questions button:hover { background: #164463; }
+  .air-questions button:focus-visible, .mass-demo button:focus-visible {
+    outline: 3px solid #fde68a; outline-offset: 2px;
+  }
+  .mass-demo {
+    position: absolute; top: 50%; left: 50%; translate: -50% -50%;
+    width: min(calc(100% - 24px), 610px); max-height: calc(100% - 24px); overflow: auto;
+    display: grid; gap: 12px; padding: clamp(12px, 2vw, 20px); color: #f2fdff;
+    background: #092b43ee; border: 1px solid #c1edff; border-radius: 20px;
+    box-shadow: 0 14px 30px #0b263960;
+  }
+  .mass-demo header, .mass-controls { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; }
+  .mass-demo header { justify-content: space-between; }
+  .mass-demo h3, .mass-demo p, .mass-demo dl, .mass-demo dd { margin: 0; }
+  .mass-demo h3 { font-size: clamp(1.1rem, 2.7vw, 1.55rem); line-height: 1.25; }
+  .mass-demo h3:focus { outline: none; }
+  .mass-demo button {
+    min-height: 44px; padding: 7px 12px; border: 1px solid #8cbacf; border-radius: 10px;
+    background: #163b53; color: inherit; font: inherit; font-weight: 650; cursor: pointer;
+  }
+  .mass-demo button:disabled { opacity: .55; cursor: default; }
+  .mass-demo .pump-air { background: #facc15; border-color: #fef08a; color: #172531; }
+  .mass-experiment { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: center; }
+  .ball-stage {
+    display: grid; justify-items: center; align-content: center; gap: 4px;
+    min-height: 158px; border-radius: 14px; background: #123c53;
+  }
+  .ball-area { width: 122px; height: 122px; display: grid; place-items: center; }
+  .football {
+    width: 110px; aspect-ratio: 1; position: relative; overflow: hidden; border-radius: 50%;
+    background: conic-gradient(from 5deg at 50% 36%, #2b3740 1deg, #f4fafc 2deg 70deg,
+      #65747a 71deg, #e1ebef 72deg 143deg, #65747a 144deg, #f7fcff 145deg 215deg,
+      #65747a 216deg, #e1ebef 217deg 287deg, #65747a 288deg, #f7fcff 289deg 358deg, #65747a 359deg);
+    box-shadow: inset 8px 8px 12px #fff8, inset -11px -13px 19px #101b2599;
+    transform: rotate(var(--ball-tilt, -8deg)) scale(var(--ball-x, .84), var(--ball-y, .32));
+    transition: transform 330ms cubic-bezier(.2,.75,.25,1);
+  }
+  .football::before, .football::after { content: ""; position: absolute; inset: 0; }
+  .football::before {
+    background: #26343d;
+    clip-path: polygon(50% 14%, 68% 27%, 61% 49%, 39% 49%, 32% 27%, 50% 14%, 0 0,
+      14% 0, 20% 15%, 13% 31%, 0 33%, 0 65%, 16% 65%, 29% 80%, 21% 100%, 71% 100%,
+      66% 85%, 82% 66%, 100% 68%, 100% 28%, 84% 27%, 78% 10%, 86% 0%, 0 0);
+  }
+  .football::after { background: radial-gradient(ellipse at 34% 24%, #fff4, transparent 45%, #14223057 92%); }
+  .mass-readout { display: grid; gap: 8px; padding: 10px 12px; border-radius: 14px; background: #123c53; }
+  .mass-readout div { display: grid; gap: 2px; }
+  .mass-readout dt { color: #c6e6f5; font-size: .86rem; }
+  .mass-readout dd { color: #fff; font-size: clamp(1.05rem, 2.5vw, 1.35rem); font-weight: 800; }
+  .mass-demo p { font-size: .9rem; color: #d1eaf4; }
   .gas-bubbles {
     --group-width: min(100cqw, 680px);
     --bubble-gap: clamp(8px, 2.5vw, 30px);
@@ -101,6 +153,10 @@ const styles = `
   @media (max-width: 600px) {
     .scene { min-height: 440px; padding: 12px; }
     .air-questions { grid-template-columns: 1fr; width: min(calc(100% - 24px), 320px); }
+    .mass-experiment { gap: 8px; }
+    .ball-stage { min-height: 130px; }
+    .ball-area { width: 98px; height: 98px; }
+    .football { width: 82px; }
     .gas-bubbles {
       --group-width: min(100cqw, 300px);
       --bubble-size: calc((var(--group-width) - var(--bubble-gap)) / 2);
@@ -109,6 +165,7 @@ const styles = `
     .gas-bubble:nth-child(even) { margin-top: 0; }
   }
   @media (prefers-reduced-motion: reduce) {
+    .football { transition: none; }
     .air, .cascade, .gas-bubbles[data-burst]:not([data-oxygen-focused]) .gas-bubble { animation: none; }
   }
 `;
@@ -138,9 +195,30 @@ class AtmosphereModule extends HTMLElement {
         <button class="air" id="air" type="button" aria-label="Split AIR into its gases">AIR</button>
         <div class="scene-hint">Tap the floating AIR bubble to explore</div>
         <ul class="air-questions" id="air-questions" role="list" aria-label="Questions about air" tabindex="-1" hidden>
-          <li>Does air have weight?</li>
-          <li>Does air have mass?</li>
+          <li><span>Does air have weight?</span></li>
+          <li><button id="open-mass" type="button">Does air have mass?</button></li>
         </ul>
+        <section class="mass-demo" id="mass-demo" aria-labelledby="mass-title" hidden>
+          <header>
+            <h3 id="mass-title" tabindex="-1">Does air have mass?</h3>
+            <button id="back-to-questions" type="button">Back to questions</button>
+          </header>
+          <div class="mass-experiment">
+            <div class="ball-stage">
+              <div class="ball-area" aria-hidden="true"><div class="football"></div></div>
+              <strong id="ball-state">Deflated</strong>
+            </div>
+            <dl class="mass-readout" aria-live="polite" aria-atomic="true">
+              <div><dt>Mass of air added</dt><dd id="air-mass">0 g</dd></div>
+              <div><dt>Football mass</dt><dd id="football-mass">Shell mass</dd></div>
+            </dl>
+          </div>
+          <div class="mass-controls">
+            <button class="pump-air" id="pump-air" type="button">Pump air</button>
+            <button id="deflate" type="button" disabled>Deflate</button>
+          </div>
+          <p>The shell already has mass. As you pump air in, the ball gets bigger and gains mass. The amounts shown are examples.</p>
+        </section>
         <ul class="gas-bubbles" role="list" aria-label="Approximate dry air composition" tabindex="-1" hidden>
           ${dryAir.map(({ name, symbol, percentage, color }) => `
             <li class="gas-bubble" style="--gas-color:${color}">
@@ -156,6 +234,7 @@ class AtmosphereModule extends HTMLElement {
     const hint = root.querySelector(".scene-hint");
     const bubbles = root.querySelector(".gas-bubbles");
     const questions = root.getElementById("air-questions");
+    this.setupMassDemo(root, air, questions);
     const gasBubbles = Array.from(bubbles.children);
     const oxygen = root.querySelector(".oxygen-button");
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -266,6 +345,54 @@ class AtmosphereModule extends HTMLElement {
         duration: 180,
         easing: "ease-out",
       });
+    });
+  }
+
+  setupMassDemo(root, air, questions) {
+    const open = root.getElementById("open-mass");
+    const demo = root.getElementById("mass-demo");
+    const title = root.getElementById("mass-title");
+    const back = root.getElementById("back-to-questions");
+    const pump = root.getElementById("pump-air");
+    const deflate = root.getElementById("deflate");
+    const ball = demo.querySelector(".football");
+    const ballState = root.getElementById("ball-state");
+    const airMass = root.getElementById("air-mass");
+    const footballMass = root.getElementById("football-mass");
+    const maxPumps = 4;
+    let pumps = 0;
+
+    function showPumpCount(count) {
+      pumps = count;
+      const inflation = count / maxPumps;
+      const addedMass = count * 3;
+      ball.style.setProperty("--ball-x", .84 + .16 * inflation);
+      ball.style.setProperty("--ball-y", .32 + .68 * inflation);
+      ball.style.setProperty("--ball-tilt", `${-8 * (1 - inflation)}deg`);
+      ballState.textContent = count === 0 ? "Deflated" : count === maxPumps ? "Inflated" : "Inflating";
+      airMass.textContent = `${addedMass} g`;
+      footballMass.textContent = addedMass ? `Shell mass + ${addedMass} g` : "Shell mass";
+      pump.disabled = count === maxPumps;
+      deflate.disabled = count === 0;
+    }
+
+    open.addEventListener("click", () => {
+      air.hidden = true;
+      questions.hidden = true;
+      showPumpCount(0);
+      demo.hidden = false;
+      title.focus({ preventScroll: true });
+    });
+    back.addEventListener("click", () => {
+      demo.hidden = true;
+      air.hidden = false;
+      questions.hidden = false;
+      open.focus({ preventScroll: true });
+    });
+    pump.addEventListener("click", () => showPumpCount(pumps + 1));
+    deflate.addEventListener("click", () => {
+      showPumpCount(0);
+      pump.focus({ preventScroll: true });
     });
   }
 }
