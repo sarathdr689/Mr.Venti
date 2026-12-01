@@ -31,6 +31,7 @@ const styles = `
   }
   .air[data-reforming] { visibility: hidden; animation-play-state: paused; }
   .air:hover { filter: brightness(1.1); }
+  .air[aria-disabled="true"] { cursor: default; }
   .air:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
   @keyframes float {
     0%, 100% { transform: translate(-25%, -5%); }
@@ -39,6 +40,18 @@ const styles = `
   .scene-hint {
     position: absolute; bottom: 14px; left: 14px; max-width: calc(100% - 28px);
     border-radius: 10px; padding: 8px 12px; background: #092b43d9; color: white; font-weight: 600;
+  }
+  .air-questions {
+    position: absolute; top: 60%; left: 50%; translate: -50%;
+    width: min(calc(100% - 24px), 600px); margin: 0; padding: 0;
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; list-style: none;
+  }
+  .air-questions:focus { outline: none; }
+  .air-questions li {
+    display: grid; place-items: center; padding: 14px 12px; text-align: center;
+    border: 1px solid #c1edff; border-radius: 24px; background: #092b43f2;
+    color: #f2fdff; font-size: clamp(1rem, 2.4vw, 1.3rem); font-weight: 750;
+    box-shadow: 0 8px 24px #12334445;
   }
   .gas-bubbles {
     --group-width: min(100cqw, 680px);
@@ -87,6 +100,7 @@ const styles = `
   }
   @media (max-width: 600px) {
     .scene { min-height: 440px; padding: 12px; }
+    .air-questions { grid-template-columns: 1fr; width: min(calc(100% - 24px), 320px); }
     .gas-bubbles {
       --group-width: min(100cqw, 300px);
       --bubble-size: calc((var(--group-width) - var(--bubble-gap)) / 2);
@@ -123,6 +137,10 @@ class AtmosphereModule extends HTMLElement {
         ${landscape}
         <button class="air" id="air" type="button" aria-label="Split AIR into its gases">AIR</button>
         <div class="scene-hint">Tap the floating AIR bubble to explore</div>
+        <ul class="air-questions" id="air-questions" role="list" aria-label="Questions about air" tabindex="-1" hidden>
+          <li>Does air have weight?</li>
+          <li>Does air have mass?</li>
+        </ul>
         <ul class="gas-bubbles" role="list" aria-label="Approximate dry air composition" tabindex="-1" hidden>
           ${dryAir.map(({ name, symbol, percentage, color }) => `
             <li class="gas-bubble" style="--gas-color:${color}">
@@ -137,15 +155,35 @@ class AtmosphereModule extends HTMLElement {
     const air = root.getElementById("air");
     const hint = root.querySelector(".scene-hint");
     const bubbles = root.querySelector(".gas-bubbles");
+    const questions = root.getElementById("air-questions");
     const gasBubbles = Array.from(bubbles.children);
     const oxygen = root.querySelector(".oxygen-button");
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const focusLabel = oxygen.getAttribute("aria-label");
     const focusedScale = bubble => bubble.contains(oxygen) ? 2 : .5;
     let focusAnimations = [];
+    let hasRecombined = false;
 
     air.addEventListener("click", () => {
       const origin = air.getBoundingClientRect();
+      if (hasRecombined) {
+        if (!questions.hidden) return;
+
+        hint.hidden = true;
+        questions.hidden = false;
+        air.setAttribute("aria-expanded", "true");
+        air.setAttribute("aria-disabled", "true");
+        if (!motion.matches) {
+          Array.from(questions.children).forEach((question, index) => {
+            question.animate([
+              { transform: bubbleTransform(centerOffset(origin, question.getBoundingClientRect()), .3), opacity: 0 },
+              { transform: "scale(1)", opacity: 1 },
+            ], { duration: 440, delay: index * 85, easing: "cubic-bezier(.2,.75,.25,1)", fill: "backwards" });
+          });
+        }
+        questions.focus({ preventScroll: true });
+        return;
+      }
       air.hidden = true;
       hint.hidden = true;
       bubbles.hidden = false;
@@ -165,6 +203,10 @@ class AtmosphereModule extends HTMLElement {
       delete bubbles.dataset.oxygenFocused;
       delete bubbles.dataset.merging;
       delete air.dataset.reforming;
+      hasRecombined = true;
+      air.setAttribute("aria-label", "Show questions about air");
+      air.setAttribute("aria-controls", questions.id);
+      air.setAttribute("aria-expanded", "false");
       air.hidden = false;
       hint.hidden = false;
       oxygen.setAttribute("aria-label", focusLabel);
