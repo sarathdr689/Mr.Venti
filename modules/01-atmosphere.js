@@ -52,12 +52,15 @@ const styles = `
     position: absolute; bottom: 14px; left: 14px; max-width: calc(100% - 28px);
     border-radius: 10px; padding: 8px 12px; background: #092b43d9; color: white; font-weight: 600;
   }
-  .air-questions {
+  .air-questions-panel {
     position: absolute; top: 60%; left: 50%; translate: -50%;
-    width: min(calc(100% - 24px), 600px); margin: 0; padding: 0;
-    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; list-style: none;
+    width: min(calc(100% - 24px), 600px); display: grid; gap: 12px;
   }
-  .air-questions:focus { outline: none; }
+  .air-questions-panel:focus { outline: none; }
+  .air-questions {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+    margin: 0; padding: 0; list-style: none;
+  }
   .air-questions li { display: grid; }
   .air-questions button {
     display: grid; place-items: center; padding: 14px 12px; text-align: center;
@@ -67,7 +70,8 @@ const styles = `
   }
   .air-questions button { font-family: inherit; cursor: pointer; }
   .air-questions button:hover { background: #164463; }
-  .air-questions button:focus-visible, .mass-demo button:focus-visible {
+  .air-questions button:focus-visible, .mass-demo button:focus-visible,
+  .scene-next:focus-visible, .pressure-question:focus-visible {
     outline: 3px solid #fde68a; outline-offset: 2px;
   }
   .mass-demo {
@@ -143,6 +147,39 @@ const styles = `
   .air-mass-table tbody th { font-weight: 750; }
   .air-mass-table td { font-variant-numeric: tabular-nums; }
   .mass-experiment { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: center; }
+  .scene-next, .pressure-question {
+    min-height: 44px; padding: 9px 16px; border: 1px solid #fef08a; border-radius: 12px;
+    background: #facc15; color: #172531; font: 750 1rem/1.25 system-ui, sans-serif; cursor: pointer;
+  }
+  .scene-next { justify-self: end; }
+  .pressure-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .pressure-next { position: absolute; bottom: 16px; right: 16px; }
+  .pressure-jar-figure {
+    margin: 0; padding: 6px 0 2px; display: grid;
+    grid-template-columns: 27px minmax(0, 1fr) 27px; grid-template-rows: auto 1fr auto;
+    align-items: center; justify-items: center; column-gap: 7px;
+    color: #fde047; font-size: 1.55rem; line-height: 1.1;
+  }
+  .jar-pressure-up { grid-column: 2; grid-row: 1; }
+  .jar-pressure-down { grid-column: 2; grid-row: 3; }
+  .jar-pressure-left { grid-column: 1; grid-row: 2; }
+  .jar-pressure-right { grid-column: 3; grid-row: 2; }
+  .pressure-jar {
+    position: relative; grid-column: 2; grid-row: 2; width: 100%; padding: 11px 12px 10px;
+    background: linear-gradient(90deg, #bcebf336, #123c53 12%, #123c53 88%, #bcebf336);
+    border: 2px solid #a9e8f9; border-radius: 16px 16px 25px 25px;
+  }
+  .pressure-jar::before {
+    content: ""; position: absolute; top: -4px; left: 0; right: 0; height: 10px;
+    border-radius: 8px 8px 3px 3px; border: 1px solid #a9e8f9;
+    background: repeating-linear-gradient(90deg, #287e9e 0 5px, #4bb1c6 5px 8px);
+  }
+  .pressure-jar canvas {
+    display: block; width: 100%; height: clamp(120px, 26vh, 193px); border-radius: 6px 6px 14px 14px;
+    outline: 1px solid #a9e8f95c;
+  }
+  .jar-depth { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 16px; }
+  .jar-depth strong { color: #fde047; }
   .gravity-demo .mass-controls button[aria-pressed="true"] {
     background: #facc15; border-color: #fef08a; color: #172531;
   }
@@ -240,7 +277,7 @@ const styles = `
   }
   @media (max-width: 600px) {
     .scene { min-height: 440px; padding: 12px; }
-    .air-questions { width: min(calc(100% - 24px), 360px); }
+    .air-questions-panel { width: min(calc(100% - 24px), 360px); }
     .mass-experiment { gap: 8px; }
     .ball-stage { min-height: 130px; }
     .ball-area { width: 98px; height: 98px; }
@@ -273,6 +310,112 @@ function bubbleTransform({ x, y }, scale) {
   return `translate(${x}px, ${y}px) scale(${scale})`;
 }
 
+function animatePressureParticles(canvas, count, origin) {
+  const context = canvas.getContext("2d");
+  if (!context) return;
+
+  const moving = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const burst = Boolean(origin) && moving;
+  const particles = Array.from({ length: count }, (_, index) => {
+    const angle = index * 2.399963;
+    const speed = 38 + (index * 19) % 65;
+    return {
+      x: 0, y: 0,
+      vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+      radius: (origin ? 5 : 3) + (index % 4) * .65,
+      color: ["#e9fbff", "#a7f3ff", "#78c8f7"][index % 3],
+      impact: 0,
+    };
+  });
+
+  let width = 0;
+  let height = 0;
+  let previousTime = 0;
+  let elapsed = 0;
+  let frame;
+
+  function draw() {
+    context.clearRect(0, 0, width, height);
+    for (const particle of particles) {
+      context.beginPath();
+      context.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
+      context.fillStyle = particle.color;
+      context.fill();
+      context.lineWidth = 1.3;
+      context.strokeStyle = "#16435e";
+      context.stroke();
+      if (!origin && particle.impact > 0) {
+        context.beginPath();
+        context.arc(particle.x, particle.y, particle.radius + 4, 0, Math.PI * 2);
+        context.strokeStyle = `rgba(253, 224, 71, ${particle.impact})`;
+        context.stroke();
+      }
+    }
+  }
+
+  function fit() {
+    const bounds = canvas.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return;
+    const oldWidth = width;
+    const oldHeight = height;
+    width = bounds.width;
+    height = bounds.height;
+    const scale = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(height * scale);
+    context.setTransform(scale, 0, 0, scale, 0, 0);
+
+    particles.forEach((particle, index) => {
+      if (oldWidth && oldHeight) {
+        particle.x *= width / oldWidth;
+        particle.y *= height / oldHeight;
+      } else if (burst) {
+        particle.x = origin.x * width;
+        particle.y = origin.y * height;
+      } else {
+        particle.x = 8 + ((index * 37 + 13) % 101) / 100 * (width - 16);
+        particle.y = 8 + ((index * 43 + 23) % 97) / 96 * (height - 16);
+      }
+    });
+    draw();
+  }
+
+  function tick(time) {
+    const seconds = Math.min((previousTime ? time - previousTime : 0) / 1000, .04);
+    previousTime = time;
+    elapsed += seconds;
+    const distanceScale = burst ? 1 + 5 * Math.max(0, 1 - elapsed / .7) : 1;
+
+    for (const p of particles) {
+      p.x += p.vx * seconds * distanceScale;
+      p.y += p.vy * seconds * distanceScale;
+      p.impact = Math.max(0, p.impact - seconds * 3.5);
+      if (p.x <= p.radius || p.x >= width - p.radius) {
+        p.x = Math.max(p.radius, Math.min(width - p.radius, p.x));
+        p.vx *= -1;
+        p.impact = 1;
+      }
+      if (p.y <= p.radius || p.y >= height - p.radius) {
+        p.y = Math.max(p.radius, Math.min(height - p.radius, p.y));
+        p.vy *= -1;
+        p.impact = 1;
+      }
+    }
+
+    draw();
+    frame = requestAnimationFrame(tick);
+  }
+
+  const observer = new ResizeObserver(fit);
+  observer.observe(canvas);
+  fit();
+  if (moving) frame = requestAnimationFrame(tick);
+  return () => {
+    cancelAnimationFrame(frame);
+    observer.disconnect();
+  };
+}
+
 class AtmosphereModule extends HTMLElement {
   connectedCallback() {
     if (this.shadowRoot) return;
@@ -286,10 +429,18 @@ class AtmosphereModule extends HTMLElement {
         ${landscape}
         <button class="air" id="air" type="button" aria-label="Split AIR into its gases">AIR</button>
         <div class="scene-hint">Tap the floating AIR bubble to explore</div>
-        <ul class="air-questions" id="air-questions" role="list" aria-label="Questions about air" tabindex="-1" hidden>
-          <li><button id="open-mass" type="button">Does air have mass?</button></li>
-          <li><button id="open-gravity" type="button">Does air have weight?</button></li>
-        </ul>
+        <div class="air-questions-panel" id="air-questions" tabindex="-1" role="group" aria-label="Questions about air" hidden>
+          <ul class="air-questions" role="list">
+            <li><button id="open-mass" type="button">Does air have mass?</button></li>
+            <li><button id="open-gravity" type="button">Does air have weight?</button></li>
+          </ul>
+          <button class="scene-next" id="next-to-pressure" type="button">Next →</button>
+        </div>
+        <div class="air-questions-panel" id="pressure-question-panel" hidden>
+          <button class="pressure-question" id="pressure-question" type="button">Does air exert pressure?</button>
+        </div>
+        <canvas class="pressure-canvas" id="open-air-particles" role="img" aria-label="Many air molecules move in different directions" hidden></canvas>
+        <button class="scene-next pressure-next" id="next-to-jar" type="button" hidden>Next →</button>
         <section class="mass-demo" id="mass-demo" aria-labelledby="mass-title" hidden>
           <header>
             <h3 id="mass-title" tabindex="-1">Does air have mass?</h3>
@@ -379,6 +530,21 @@ class AtmosphereModule extends HTMLElement {
           </div>
           <p id="gravity-answer" hidden>The mass stays ${fullFootballAirMass} g. Gravity pulls less strongly on the Moon, so the same air weighs about one-sixth as much.</p>
         </section>
+        <section class="mass-demo" id="pressure-jar-demo" aria-labelledby="pressure-jar-title" hidden>
+          <header>
+            <h3 id="pressure-jar-title" tabindex="-1">Air molecules in a jar</h3>
+            <button id="pressure-back-to-questions" type="button">Back to questions</button>
+          </header>
+          <figure class="pressure-jar-figure" aria-label="Molecules bounce off the jar. Arrows show pressure pushing outward in every direction.">
+            <span class="jar-pressure-up" aria-hidden="true">↑</span>
+            <span class="jar-pressure-left" aria-hidden="true">←</span>
+            <div class="pressure-jar"><canvas id="jar-particles" aria-hidden="true"></canvas></div>
+            <span class="jar-pressure-right" aria-hidden="true">→</span>
+            <span class="jar-pressure-down" aria-hidden="true">↓</span>
+          </figure>
+          <p class="jar-depth"><span><strong aria-hidden="true">⊙</strong> Toward you</span><span><strong aria-hidden="true">⊗</strong> Away from you</span></p>
+          <p>Every time a molecule hits the jar, it gives the wall a tiny push. Together, those pushes create air pressure in every direction.</p>
+        </section>
         <ul class="gas-bubbles" role="list" aria-label="Approximate dry air composition" tabindex="-1" hidden>
           ${dryAir.map(({ name, symbol, percentage, color }) => `
             <li class="gas-bubble" style="--gas-color:${color}">
@@ -397,6 +563,7 @@ class AtmosphereModule extends HTMLElement {
     this.setupMassDemo(root, air, questions);
     this.setupBottle(root);
     this.setupGravityDemo(root, air, questions);
+    this.setupPressureDemo(root, air, questions);
     const gasBubbles = Array.from(bubbles.children);
     const oxygen = root.querySelector(".oxygen-button");
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -415,7 +582,7 @@ class AtmosphereModule extends HTMLElement {
         air.setAttribute("aria-expanded", "true");
         air.setAttribute("aria-disabled", "true");
         if (!motion.matches) {
-          Array.from(questions.children).forEach((question, index) => {
+          questions.querySelectorAll(".air-questions li").forEach((question, index) => {
             question.animate([
               { transform: bubbleTransform(centerOffset(origin, question.getBoundingClientRect()), .3), opacity: 0 },
               { transform: "scale(1)", opacity: 1 },
@@ -507,6 +674,59 @@ class AtmosphereModule extends HTMLElement {
         duration: 180,
         easing: "ease-out",
       });
+    });
+  }
+
+  disconnectedCallback() {
+    this.stopPressureParticles?.();
+  }
+
+  setupPressureDemo(root, air, questions) {
+    const nextQuestion = root.getElementById("next-to-pressure");
+    const questionPanel = root.getElementById("pressure-question-panel");
+    const question = root.getElementById("pressure-question");
+    const openAir = root.getElementById("open-air-particles");
+    const nextJar = root.getElementById("next-to-jar");
+    const jarPanel = root.getElementById("pressure-jar-demo");
+    const jarTitle = root.getElementById("pressure-jar-title");
+    const jar = root.getElementById("jar-particles");
+    const back = root.getElementById("pressure-back-to-questions");
+
+    nextQuestion.addEventListener("click", () => {
+      questions.hidden = true;
+      air.setAttribute("aria-expanded", "false");
+      questionPanel.hidden = false;
+      question.focus({ preventScroll: true });
+    });
+    question.addEventListener("click", () => {
+      const airBounds = air.getBoundingClientRect();
+      air.hidden = true;
+      questionPanel.hidden = true;
+      openAir.hidden = false;
+      nextJar.hidden = false;
+      const canvasBounds = openAir.getBoundingClientRect();
+      const origin = {
+        x: (airBounds.left + airBounds.width / 2 - canvasBounds.left) / canvasBounds.width,
+        y: (airBounds.top + airBounds.height / 2 - canvasBounds.top) / canvasBounds.height,
+      };
+      this.stopPressureParticles = animatePressureParticles(openAir, 44, origin);
+      nextJar.focus({ preventScroll: true });
+    });
+    nextJar.addEventListener("click", () => {
+      this.stopPressureParticles?.();
+      openAir.hidden = true;
+      nextJar.hidden = true;
+      jarPanel.hidden = false;
+      this.stopPressureParticles = animatePressureParticles(jar, 28);
+      jarTitle.focus({ preventScroll: true });
+    });
+    back.addEventListener("click", () => {
+      this.stopPressureParticles?.();
+      jarPanel.hidden = true;
+      air.hidden = false;
+      air.setAttribute("aria-expanded", "true");
+      questions.hidden = false;
+      nextQuestion.focus({ preventScroll: true });
     });
   }
 
