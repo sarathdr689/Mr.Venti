@@ -1,127 +1,233 @@
-class AtmosphereModule extends HTMLElement {
-connectedCallback(){if(this.shadowRoot)return;this.attachShadow({mode:'open'});this.step=-1;this.val={};this.draw()}
-get topics(){return [
-['Air surrounds us','We live at the bottom of an ocean of air. Gas molecules surround mountains, waterfalls and every person.','surround'],
-['Air is colourless','Pure air is normally invisible. Its effects become visible when wind moves leaves, grass and water.','invisible'],
-['Air is a mixture','Dry air contains about 78.08% nitrogen, 20.95% oxygen, 0.93% argon and 0.04% carbon dioxide. Water vapour varies.','mix'],
-['Air occupies space','Gas fills the available volume. Add air to the balloon and observe expansion.','volume'],
-['Air has mass','An oxygen molecule has a mass of about 32 atomic mass units; nitrogen has about 28. One litre of dry air has a mass of about 1.2 g at sea level and 20°C.','mass'],
-['Air has weight','Earth’s gravity acts on gas molecules. Weight is a force: W = mg. A room can contain kilograms of invisible air.','weight'],
-['The weight of the atmosphere','A column of air above 1 m² at standard sea level contains about 10,330 kg of mass. Its weight per area creates atmospheric pressure.','column'],
-['Air exerts pressure','Randomly moving molecules transfer momentum to surfaces during collisions. Gravity acts downward; gas pressure acts in all directions.','pressure'],
-['Altitude changes pressure','Higher altitude means less overlying air and lower atmospheric pressure. Oxygen fraction stays approximately 21%, but its partial pressure falls.','altitude'],
-['Absolute and gauge pressure','At standard sea level absolute atmospheric pressure is 760 mmHg (101.325 kPa or about 1,033 cmH₂O). The ventilator uses atmospheric pressure as its zero reference.','gauge'],
-['Partial pressure — Dalton’s law','Each component contributes a fraction of the total pressure. In dry air, oxygen partial pressure equals oxygen fraction × total pressure.','dalton'],
-['Pressure differences drive airflow','Net bulk airflow follows a total pressure gradient through an open airway. Equal pressures mean no net bulk airflow, not stationary molecules.','flow'],
-['Air is compressible','For a fixed quantity of ideal gas at constant temperature, absolute pressure × volume stays constant (Boyle’s law).','compress'],
-['From atmosphere to ventilation','Spontaneous inspiration lowers alveolar pressure below atmospheric pressure. Positive-pressure ventilation raises airway pressure above alveolar pressure. Both generate inward airflow.','bridge']
-]}
-scene(){return `<svg class="land" viewBox="0 0 900 450" preserveAspectRatio="xMidYMid slice" aria-label="Illustrated clear sky, mountains, waterfall and river"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#269cd9"/><stop offset="1" stop-color="#e0faff"/></linearGradient><linearGradient id="rock" x2="0" y2="1"><stop stop-color="#758f9e"/><stop offset="1" stop-color="#355b64"/></linearGradient><linearGradient id="grass" x2="0" y2="1"><stop stop-color="#89c96a"/><stop offset="1" stop-color="#267a65"/></linearGradient><linearGradient id="water" x2="0" y2="1"><stop stop-color="#b5f7ff"/><stop offset="1" stop-color="#258eb4"/></linearGradient></defs><rect width="900" height="450" fill="url(#sky)"/><circle cx="755" cy="74" r="42" fill="#fff6b7"/><circle cx="755" cy="74" r="65" fill="#fff6b7" opacity=".15"/><g fill="#fff" opacity=".8"><path d="M20 87Q35 57 60 70Q76 40 103 66Q130 62 145 90Z"/><path d="M400 62Q420 35 445 52Q463 26 490 52Q521 48 530 65Z"/></g><path d="M0 270L158 86L286 241L410 55L588 259L728 100L900 260V450H0Z" fill="#81a8bf"/><path d="M0 302L136 180L251 320L410 95L565 260L683 139L900 300V450H0Z" fill="url(#rock)"/><path d="M348 166L410 95L478 178L438 158L410 170L391 150Z M642 189L683 139L735 199L691 184L672 196Z" fill="#f7fcff"/><path d="M0 313Q110 265 229 333T472 311Q625 277 900 320V450H0Z" fill="url(#grass)"/><path d="M616 230L773 230L803 365L600 362Z" fill="#54757a"/><path d="M665 230Q657 268 661 295T646 365H705Q715 317 704 285T718 230Z" fill="#c8faff"/><path class="cascade" d="M679 231Q666 268 678 298T663 363M700 232Q687 270 697 298T687 363" stroke="#fff" stroke-width="8" stroke-dasharray="24 15" fill="none"/><path d="M650 354Q752 341 785 389T900 430V450H451Q522 398 650 354Z" fill="url(#water)"/><g stroke="#e3ffff" opacity=".6" fill="none"><path d="M655 376q70 -12 101 3M595 407q130 -15 205 4M506 438q128 -17 260 2"/></g><g fill="#276b58"><path d="M29 392l25 -77 27 77zM96 382l19 -59 21 59zM836 370l24 -75 25 75z"/></g></svg>`}
-particles(n=28,mode=''){return Array.from({length:n},(_,i)=>`<i class="particle ${mode}" style="--x:${(i*37+11)%92+3}%;--y:${(i*29+13)%82+8}%;--delay:-${i*.29}s;--speed:${2+i%5}s;background:${i%5===0?'#facc15':'#60a5fa'}"></i>`).join('')}
-slider(key,label,min,max,step,initial){let v=this.val[key]??initial;return `<label class="range">${label}<output data-out="${key}">${v}</output><input type="range" data-key="${key}" min="${min}" max="${max}" step="${step}" value="${v}"></label>`}
-visual(k){const S=(...a)=>this.slider(...a);switch(k){
-case 'surround':return '<div class="demo clear">'+this.particles(45)+'<b class="center">Air is all around us</b></div>';
-case 'invisible':return '<div class="demo clear">'+this.particles(35,'fade')+'<div class="wind">≋ ≋ ≋</div><b class="center">Invisible does not mean absent</b></div>';
-case 'mix':return '<div class="demo vessel">'+this.particles(40)+'<div class="mix"><b style="color:#93c5fd">78.08% N₂</b><b style="color:#fde047">20.95% O₂</b><small>0.93% Ar · ~0.04% CO₂</small></div></div><div class="bar"><i style="width:78.08%;background:#60a5fa"></i><i style="width:20.95%;background:#facc15"></i><i style="flex:1;background:#e5e7eb"></i></div><small>Illustrative particles, not an exact molecule count.</small>';
-case 'volume':return '<div class="demo centerbox"><div id="balloon" class="balloon">AIR</div></div>'+S('volume','Inflated volume (litres)',0.2,5,.1,2)+'<div class="metric" id="result"></div>';
-case 'mass':return '<div class="demo centerbox"><div class="molecules"><div><span class="atom o">O</span><span class="atom o">O</span><b>32 u</b></div><div><span class="atom n">N</span><span class="atom n">N</span><b>28 u</b></div></div></div>'+S('litres','Air volume (litres)',1,1000,1,1000)+'<div id="result" class="metric"></div>';
-case 'weight':return '<div class="demo centerbox"><div class="room">'+this.particles(36)+'<b id="roommass"></b></div></div>'+S('length','Room length (m)',2,10,1,5)+S('width','Room width (m)',2,10,1,5)+S('height','Room height (m)',2,5,1,3)+'<div class="metric" id="result"></div><small>Air density assumed 1.2 kg/m³; gravity 9.81 m/s².</small>';
-case 'column':return '<div class="demo column"><div class="columnair">'+this.particles(60)+'<div class="gravity">↓ ↓ ↓</div></div><div class="columnbase">1 m² at sea level</div></div><div class="metric">10,330 kg/m² · about 10.3 tonnes/m²</div><small>Hydrostatic equilibrium: dP/dz = −ρg. With approximately constant gravity, column mass per area = atmospheric pressure ÷ g.</small>';
-case 'pressure':return '<div class="demo pressurebox"><div class="chamber">'+this.particles(35)+'</div><span class="pa top">↑ ↑ ↑</span><span class="pa left">←</span><span class="pa right">→</span><span class="pa bottom">↓ ↓ ↓</span></div><div class="metric">Pressure = Force ÷ Area</div><small>Particle motion is schematic. Pressure is approximately isotropic in a gas at rest.</small>';
-case 'altitude':return '<div class="demo mountain"><span id="altbubble" class="altbubble">AIR</span><div class="mountshape"></div><small class="sea">Sea level</small></div>'+S('alt','Altitude (m)',0,8000,100,0)+'<div id="result" class="metric"></div><small>Standard atmosphere model; real pressure varies with weather.</small>';
-case 'gauge':return '<div class="demo centerbox"><div class="gauges"><div><small>Absolute</small><b>760</b>mmHg</div><div><small>Gauge</small><b>0</b>cmH₂O</div></div></div>'+S('peep','Example gauge pressure (cmH₂O)',0,20,1,0)+'<div class="metric" id="result"></div>';
-case 'dalton':return '<div class="demo centerbox"><div class="gasbar"><i id="oxygenbar"></i></div><b>Dry gas mixture at sea level</b></div>'+S('fio','Oxygen fraction (%)',21,100,1,21)+'<div class="metric" id="result"></div><small>Before humidification; inspired oxygen partial pressure in the airways is lower due to water vapour.</small>';
-case 'flow':return '<div class="demo centerbox"><div class="flowbox"><div>Atmosphere<br><b>0</b></div><div id="arrow">↔</div><div>Alveolus<br><b id="alv">0</b></div></div><small>Gauge pressure in cmH₂O</small></div>'+S('alvp','Alveolar pressure (cmH₂O)',-5,5,.5,0)+'<div class="metric" id="result"></div>';
-case 'compress':return '<div class="demo centerbox"><div class="piston"><div id="gasvolume">'+this.particles(25)+'</div><div id="pistonhead"></div></div></div>'+S('compression','Volume (L)',1,5,.1,5)+'<div class="metric" id="result"></div><small>Initial state: 5 L at 760 mmHg absolute, constant temperature.</small>';
-case 'bridge':return '<div class="demo centerbox"><div class="gauges"><div><small>Spontaneous</small><b>0 → −1</b><small>Atmosphere → alveolus</small></div><div><small>Positive pressure</small><b>+5 → +4</b><small>Airway → alveolus</small></div></div></div><div class="metric">Both create an inward pressure gradient.</div><small>Example instantaneous gauge pressures in cmH₂O, not clinical ventilator settings.</small>';
-}}
-draw(){const t=this.topics[this.step];this.shadowRoot.innerHTML=`<style>
-:host{display:block;color:#eff8ff;font:16px/1.5 system-ui,sans-serif}*{box-sizing:border-box}h2,h3,p{margin:0}button{font:inherit;border:1px solid #41647a;background:#16384c;color:#fff;padding:11px 16px;border-radius:12px;cursor:pointer;min-height:44px}button:disabled{opacity:.35;cursor:default}button:focus-visible,input:focus-visible{outline:3px solid #facc15;outline-offset:3px}.heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.sub{color:#a7cfde;font-size:.8rem;letter-spacing:.13em;text-transform:uppercase}.scene{position:relative;overflow:hidden;min-height:330px;aspect-ratio:2/1;border-radius:22px;border:1px solid #6fadc1;background:#4c9bd2}.land{position:absolute;inset:0;width:100%;height:100%}.cascade{animation:fall 1s linear infinite}@keyframes fall{to{stroke-dashoffset:-39}}.air{position:absolute;left:42%;top:27%;width:118px;height:118px;border-radius:50%;border:2px solid #fff;background:radial-gradient(circle at 28% 24%,#ffffffbc 0%,#d9fbff48 24%,#9bd7ff55 65%,#dbffffc9 100%);color:#10334c;font-size:1.65rem;font-weight:900;box-shadow:inset 0 0 20px #fff9,0 10px 35px #1c6b9150;animation:float 5s ease-in-out infinite}.air:hover{filter:brightness(1.1)}@keyframes float{0%,100%{transform:translate(-25%,-5%)}50%{transform:translate(15%,-20%)}}.scenehint{position:absolute;bottom:14px;left:14px;right:14px;display:inline-block;width:fit-content;background:#092b43d9;border-radius:10px;padding:8px 12px;color:white;font-weight:600}.lesson{background:#102a3c;border:1px solid #345b71;border-radius:18px;padding:clamp(14px,3vw,24px);margin-top:16px;display:grid;gap:14px}.lesson p{color:#cbe0ed}.lesson h3{font-size:clamp(1.35rem,4vw,1.9rem);color:#fff}.demo{position:relative;min-height:190px;border-radius:14px;background:#081d30;overflow:hidden}.centerbox{display:grid;place-items:center;align-content:center;gap:14px;padding:16px}.particle{position:absolute;width:7px;height:7px;border-radius:100%;left:var(--x);top:var(--y);opacity:.85;animation:drift var(--speed) ease-in-out var(--delay) infinite alternate}.particle.fade{animation:fade 4s ease-in-out var(--delay) infinite}@keyframes drift{to{transform:translate(14px,-17px)}}@keyframes fade{50%{opacity:.03;transform:translate(9px,10px)}}.center,.mix{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;background:#092236df;padding:12px;border-radius:12px;min-width:60%}.mix{display:grid;gap:5px;font-size:1.25rem}.bar,.gasbar{height:24px;border-radius:20px;overflow:hidden;display:flex;background:#60a5fa}.bar i,.gasbar i{display:block;background:#facc15}.gasbar{width:90%;height:52px}.wind{font-size:3rem;position:absolute;top:10px;left:15%;color:#e0f2fe}.balloon{display:grid;place-items:center;border-radius:50% 50% 48% 48%;background:radial-gradient(circle at 30% 25%,#f6ffff,#48c8e9 45%,#15749b);color:#0b344f;font-weight:800;transition:width .25s,height .25s}.molecules{display:flex;flex-wrap:wrap;gap:30px;justify-content:center}.molecules>div{display:flex;align-items:center;flex-wrap:wrap;max-width:128px;justify-content:center}.molecules b{width:100%;text-align:center;margin-top:10px}.atom{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-weight:bold}.atom.o{background:#facc15;color:#503b00}.atom.n{background:#2563eb}.room{position:relative;width:min(90%,310px);height:140px;border:2px solid #67e8f9;background:#244d6c55;display:grid;place-items:center;box-shadow:10px -10px #294e69}.room b{z-index:1;font-size:1.5rem;background:#092236df;padding:8px;border-radius:9px}.column{display:grid;justify-items:center;align-content:center;min-height:250px;background:linear-gradient(#10233e,#659ec6)}.columnair{height:190px;width:110px;position:relative;border:1px dashed #fff;background:linear-gradient(transparent,#c8faff55);overflow:hidden}.gravity{position:absolute;top:28%;width:100%;text-align:center;color:#facc15;font-size:2rem;font-weight:bold}.columnbase{background:#13283a;padding:7px 14px;border-radius:4px}.pressurebox{padding:30px 60px}.chamber{position:relative;min-height:155px;border:2px solid #67e8f9;border-radius:8px;overflow:hidden}.pa{position:absolute;color:#5eead4;font-size:1.5rem;font-weight:900}.pa.top{top:0;left:42%}.pa.bottom{bottom:0;left:42%}.pa.left{top:42%;left:15px}.pa.right{top:42%;right:15px}.mountain{background:linear-gradient(#1d64a8,#b9e9f9);min-height:250px}.mountshape{position:absolute;bottom:0;left:20%;width:75%;height:95%;background:linear-gradient(#fff 0 25%,#63838c 26%);clip-path:polygon(50% 0,100% 100%,0 100%)}.altbubble{position:absolute;z-index:1;left:12%;bottom:5%;border-radius:50%;width:50px;height:50px;background:#c6f7f8;color:#12364b;display:grid;place-items:center;font-weight:bold;transition:bottom .25s}.sea{position:absolute;bottom:5px;right:5px;color:#122b3e;background:#eff8ff;padding:2px 5px}.gauges,.flowbox{display:flex;gap:12px;width:100%;justify-content:center;align-items:center;text-align:center}.gauges>div,.flowbox>div:not(#arrow){display:grid;place-items:center;background:#153c55;padding:12px;border-radius:12px;min-width:0;flex:1}.gauges b{font-size:clamp(1.3rem,5vw,2.5rem);color:#facc15}.flowbox b{font-size:1.7rem}.flowbox #arrow{font-size:2.4rem;color:#5eead4}.piston{position:relative;height:140px;width:170px;border:2px solid #a5d8ed;overflow:hidden}.piston #gasvolume{position:absolute;bottom:0;width:100%;background:#3485b64a;overflow:hidden;transition:height .2s}.piston #pistonhead{position:absolute;width:100%;height:12px;background:#c4dbe5;transition:bottom .2s}.range{display:grid;grid-template-columns:1fr auto;gap:4px;font-size:.9rem}.range output{font-weight:700;color:#facc15}.range input{grid-column:1/-1;width:100%;accent-color:#67e8f9}.metric{padding:12px;background:#092033;border-left:3px solid #67e8f9;border-radius:7px;font-weight:750;color:#e1f7ff;font-size:1.1rem}.controls{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}.next{background:#91eaf4;color:#092536;font-weight:800}.jump{width:100%;background:#102a3c;color:white;border:1px solid #40677c;border-radius:10px;padding:12px;font:inherit}.progress{height:5px;background:#284b5e;border-radius:5px;overflow:hidden}.progress i{display:block;background:#67e8f9;height:100%;transition:width .2s}small{color:#bcd9e8}@media(max-width:550px){.scene{aspect-ratio:4/3;min-height:250px}.air{width:90px;height:90px;font-size:1.25rem}.pressurebox{padding:30px 35px}.gauges{gap:6px}.gauges>div{padding:8px}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}</style><div class="heading"><div><div class="sub">Module 01 · Respiratory physiology</div><h2>Atmosphere and Gas Physics</h2></div></div><div class="scene">${this.scene()}<button class="air" id="air" aria-label="Explore characteristics of air">AIR</button><div class="scenehint">${t?'Tap AIR to restart your exploration':'Tap the floating AIR bubble to explore'}</div></div>${t?`<article class="lesson"><div class="sub">Characteristic ${this.step+1} of ${this.topics.length}</div><div class="progress"><i style="width:${(this.step+1)/this.topics.length*100}%"></i></div><select class="jump" aria-label="Choose a characteristic">${this.topics.map((a,i)=>`<option value="${i}" ${i===this.step?'selected':''}>${String(i+1).padStart(2,'0')} · ${a[0]}</option>`).join('')}</select><h3>${t[0]}</h3><p>${t[1]}</p>${this.visual(t[2])}<div class="controls"><button id="prev" ${this.step===0?'disabled':''}>← Previous</button><button id="replay">Replay / reset</button><button id="next" class="next">${this.step===this.topics.length-1?'Finish':'Next →'}</button></div></article>`:'<article class="lesson"><h3>Every breath begins here.</h3><p>Discover the invisible world of air. Select the AIR bubble to begin.</p></article>'}`;
-const r=this.shadowRoot;const go=i=>{this.step=i;this.val={};this.draw();if(i>=0)r.querySelector('.lesson').scrollIntoView({block:'nearest',behavior:'auto'})};r.getElementById('air').onclick=()=>go(0);if(!t)return;r.querySelector('.jump').onchange=e=>go(Number(e.target.value));r.getElementById('prev').onclick=()=>go(Math.max(0,this.step-1));r.getElementById('next').onclick=()=>go(this.step===this.topics.length-1?-1:this.step+1);r.getElementById('replay').onclick=()=>go(this.step);r.querySelectorAll('input').forEach(el=>{this.val[el.dataset.key]=Number(el.value);el.oninput=()=>{this.val[el.dataset.key]=Number(el.value);r.querySelector('[data-out="'+el.dataset.key+'"]').textContent=el.value;this.update()}});this.update()}
-update(){const r=this.shadowRoot,v=this.val,k=this.topics[this.step]?.[2],result=r.getElementById('result');const write=s=>{if(result)result.textContent=s};if(k==='volume'){let d=35+Math.cbrt(v.volume)*70;Object.assign(r.getElementById('balloon').style,{width:d+'px',height:d+'px'});write(v.volume.toFixed(1)+' L of air occupies the balloon.')}if(k==='mass')write((v.litres*1.2).toFixed(1)+' g · '+(v.litres*.0012).toFixed(3)+' kg');if(k==='weight'){let vol=v.length*v.width*v.height,m=vol*1.2;r.getElementById('roommass').textContent=m.toFixed(1)+' kg';write(vol+' m³ · mass '+m.toFixed(1)+' kg · weight '+(m*9.81).toFixed(1)+' N')}if(k==='altitude'){let p=760*Math.pow(1-.0000225577*v.alt,5.25588);r.getElementById('altbubble').style.bottom=(5+v.alt/8000*70)+'%';write(p.toFixed(0)+' mmHg atmospheric pressure · PO₂ '+(p*.2095).toFixed(0)+' mmHg')}if(k==='gauge')write(v.peep+' cmH₂O gauge · '+(1033.23+v.peep).toFixed(1)+' cmH₂O absolute');if(k==='dalton'){r.getElementById('oxygenbar').style.width=v.fio+'%';write('PO₂ = '+(760*v.fio/100).toFixed(1)+' mmHg')}if(k==='flow'){r.getElementById('alv').textContent=v.alvp;r.getElementById('arrow').textContent=v.alvp<0?'→':v.alvp>0?'←':'—';write(v.alvp<0?'Inward bulk airflow':v.alvp>0?'Outward bulk airflow':'Equal pressures: no net bulk airflow')}if(k==='compress'){let h=v.compression/5*90;r.getElementById('gasvolume').style.height=h+'%';r.getElementById('pistonhead').style.bottom=h+'%';write('Absolute pressure: '+(3800/v.compression).toFixed(0)+' mmHg')}}
+const dryAir = [
+  { name: "Oxygen", symbol: "O₂", percentage: "20.95%", color: "#facc15" },
+  { name: "Nitrogen", symbol: "N₂", percentage: "78.08%", color: "#60a5fa" },
+  { name: "Carbon dioxide", symbol: "CO₂", percentage: "0.04%", color: "#f87171" },
+  { name: "Argon", symbol: "Ar", percentage: "0.93%", color: "#4ade80" },
+];
+
+const landscape = `<svg class="land" viewBox="0 0 900 450" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustrated clear sky, mountains, waterfall and river"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#269cd9"/><stop offset="1" stop-color="#e0faff"/></linearGradient><linearGradient id="rock" x2="0" y2="1"><stop stop-color="#758f9e"/><stop offset="1" stop-color="#355b64"/></linearGradient><linearGradient id="grass" x2="0" y2="1"><stop stop-color="#89c96a"/><stop offset="1" stop-color="#267a65"/></linearGradient><linearGradient id="water" x2="0" y2="1"><stop stop-color="#b5f7ff"/><stop offset="1" stop-color="#258eb4"/></linearGradient></defs><rect width="900" height="450" fill="url(#sky)"/><circle cx="755" cy="74" r="42" fill="#fff6b7"/><circle cx="755" cy="74" r="65" fill="#fff6b7" opacity=".15"/><g fill="#fff" opacity=".8"><path d="M20 87Q35 57 60 70Q76 40 103 66Q130 62 145 90Z"/><path d="M400 62Q420 35 445 52Q463 26 490 52Q521 48 530 65Z"/></g><path d="M0 270L158 86L286 241L410 55L588 259L728 100L900 260V450H0Z" fill="#81a8bf"/><path d="M0 302L136 180L251 320L410 95L565 260L683 139L900 300V450H0Z" fill="url(#rock)"/><path d="M348 166L410 95L478 178L438 158L410 170L391 150Z M642 189L683 139L735 199L691 184L672 196Z" fill="#f7fcff"/><path d="M0 313Q110 265 229 333T472 311Q625 277 900 320V450H0Z" fill="url(#grass)"/><path d="M616 230L773 230L803 365L600 362Z" fill="#54757a"/><path d="M665 230Q657 268 661 295T646 365H705Q715 317 704 285T718 230Z" fill="#c8faff"/><path class="cascade" d="M679 231Q666 268 678 298T663 363M700 232Q687 270 697 298T687 363" stroke="#fff" stroke-width="8" stroke-dasharray="24 15" fill="none"/><path d="M650 354Q752 341 785 389T900 430V450H451Q522 398 650 354Z" fill="url(#water)"/><g stroke="#e3ffff" opacity=".6" fill="none"><path d="M655 376q70 -12 101 3M595 407q130 -15 205 4M506 438q128 -17 260 2"/></g><g fill="#276b58"><path d="M29 392l25 -77 27 77zM96 382l19 -59 21 59zM836 370l24 -75 25 75z"/></g></svg>`;
+
+const styles = `
+  :host { display: block; color: #eff8ff; font: 16px/1.5 system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  .module-label { color: #a7cfde; font-size: .8rem; letter-spacing: .13em; text-transform: uppercase; }
+  h2 { margin: 0 0 14px; }
+  .scene {
+    position: relative; isolation: isolate; overflow: hidden; display: grid; place-items: center;
+    container-type: inline-size;
+    min-height: clamp(500px, 65vh, 730px); padding: 16px; border: 1px solid #6fadc1; border-radius: 22px;
+    background: #4c9bd2;
+  }
+  .land { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+  .cascade { animation: fall 1s linear infinite; }
+  @keyframes fall { to { stroke-dashoffset: -39; } }
+  .air {
+    position: absolute; left: 42%; top: 27%; width: 118px; height: 118px; border: 2px solid white;
+    display: grid; place-items: center; border-radius: 50%; cursor: pointer;
+    background: radial-gradient(circle at 28% 24%, #ffffffbc 0%, #d9fbff48 24%, #9bd7ff55 65%, #dbffffc9 100%);
+    color: #10334c; font: 900 1.65rem/1 system-ui, sans-serif;
+    box-shadow: inset 0 0 20px #fff9, 0 10px 35px #1c6b9150; animation: float 5s ease-in-out infinite;
+  }
+  .air[data-reforming] { visibility: hidden; animation-play-state: paused; }
+  .air:hover { filter: brightness(1.1); }
+  .air:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+  @keyframes float {
+    0%, 100% { transform: translate(-25%, -5%); }
+    50% { transform: translate(15%, -20%); }
+  }
+  .scene-hint {
+    position: absolute; bottom: 14px; left: 14px; max-width: calc(100% - 28px);
+    border-radius: 10px; padding: 8px 12px; background: #092b43d9; color: white; font-weight: 600;
+  }
+  .gas-bubbles {
+    --group-width: min(100cqw, 680px);
+    --bubble-gap: clamp(8px, 2.5vw, 30px);
+    --bubble-size: calc((var(--group-width) - 3 * var(--bubble-gap)) / 4);
+    width: var(--group-width); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: start; gap: var(--bubble-gap); margin: 0; padding: 0; list-style: none;
+  }
+  .gas-bubbles:focus { outline: none; }
+  .gas-bubble {
+    position: relative; aspect-ratio: 1; display: grid; place-content: center; justify-items: center; gap: 3px;
+    border-radius: 50%; border: 2px solid #f2fdff; padding: 10%; text-align: center;
+    background: radial-gradient(circle at 28% 18%, #fff 3%, #ffffff9e 22%, transparent 53%), var(--gas-color);
+    box-shadow: inset 0 0 16px #ffffff8f, 0 9px 24px #12334460; color: #082237; line-height: 1.12;
+  }
+  .gas-bubble:nth-child(even) { margin-top: 24%; }
+  .oxygen-button {
+    position: absolute; inset: 0; width: 100%; border: 0; border-radius: 50%; padding: 0;
+    background: transparent; cursor: zoom-in;
+  }
+  .oxygen-button:focus-visible { outline: 3px solid #082237; outline-offset: 3px; }
+  .gas-bubbles[data-oxygen-focused] .oxygen-button { cursor: zoom-out; }
+  .gas-bubbles[data-merging] .oxygen-button { pointer-events: none; }
+  .gas-symbol { font-size: clamp(1.3rem, 3.6vw, 2.5rem); font-weight: 850; }
+  .gas-name { font-size: clamp(.73rem, 1.5vw, 1rem); font-weight: 700; }
+  .gas-percentage { font-size: clamp(.98rem, 2.2vw, 1.45rem); font-weight: 850; }
+  .gas-bubbles[data-burst]:not([data-oxygen-focused]) .gas-bubble { animation: burst 650ms cubic-bezier(.18,.74,.26,1.12) both; }
+  @keyframes burst {
+    0% { opacity: 0; transform: translate(var(--burst-x), var(--burst-y)) scale(.16); }
+    32% { opacity: 1; }
+    100% { opacity: 1; transform: translate(0, 0) scale(1); }
+  }
+  .gas-bubbles[data-oxygen-focused] {
+    --cloud-gap: calc(var(--bubble-size) / 2 + 10px);
+    position: absolute; inset: 0; display: block; width: auto;
+  }
+  .gas-bubbles[data-oxygen-focused] .gas-bubble {
+    position: absolute; margin: 0; width: var(--bubble-size); padding: 0;
+    left: calc(50% + var(--cloud-offset, 0px)); top: clamp(40px, 10%, 72px);
+    translate: -50% -50%; transform: scale(.5);
+  }
+  .gas-bubble:nth-child(2) { --cloud-offset: calc(-1 * var(--cloud-gap)); }
+  .gas-bubble:nth-child(4) { --cloud-offset: var(--cloud-gap); }
+  .gas-bubbles[data-oxygen-focused] .gas-bubble:has(.oxygen-button) {
+    z-index: 1; left: 50%; top: 50%; transform: scale(2);
+  }
+  @media (max-width: 600px) {
+    .scene { min-height: 440px; padding: 12px; }
+    .gas-bubbles {
+      --group-width: min(100cqw, 300px);
+      --bubble-size: calc((var(--group-width) - var(--bubble-gap)) / 2);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .gas-bubble:nth-child(even) { margin-top: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .air, .cascade, .gas-bubbles[data-burst]:not([data-oxygen-focused]) .gas-bubble { animation: none; }
+  }
+`;
+
+function centerOffset(from, to) {
+  return {
+    x: from.left + from.width / 2 - to.left - to.width / 2,
+    y: from.top + from.height / 2 - to.top - to.height / 2,
+  };
 }
 
-(function installV2(AtmosphereModule,style){
-const p=AtmosphereModule.prototype,oldVisual=p.visual,oldUpdate=p.update;
-const topics=[
-["What is air made of?","The AIR bubble divides into its constituent gases. Explore their names, concentrations and partial pressures at standard sea level.","composition"],
-["Air has mass","Mass is the amount of matter. Gas molecules contain atoms, which have mass. The mass of air is the sum of the masses of its molecules.","mass2"],
-["Mass versus weight","The same mass has different weights under different gravitational forces.","gravity2"],
-["Atmospheric pressure","The weight of overlying air establishes a vertical pressure gradient. At a point, molecular collisions exert pressure in all directions.","pressure2"],
-["Partial pressure — Dalton’s law","The total pressure of dry air at standard sea level is 760 mmHg. Each gas contributes its own fraction.","partial2"],
-["Altitude and atmospheric pressure","As altitude increases, there is less air above us. Oxygen concentration remains around 21%, but oxygen partial pressure falls.","altitude"],
-["Absolute versus gauge pressure","One pressure, two different reference points. Absolute pressure starts at a perfect vacuum. Gauge pressure starts at the surrounding atmosphere.","gauge2"],
-["Why does air enter the human?","Change alveolar pressure with the slider. Watch air enter or leave the lungs through the open airway.","human"],
-["Air can be compressed","For a fixed quantity of ideal gas at constant temperature, pressure increases when volume decreases (Boyle’s law).","compress"]];
-Object.defineProperty(p,"topics",{get(){return topics}});
-const fmt=(n,d=1)=>Number(n).toLocaleString("en-US",{maximumFractionDigits:d});
-const stat=(label,id)=>`<div class="stat"><small>${label}</small><strong id="${id}">—</strong></div>`;
-const pills=(key,values)=>`<div class="pills">${values.map(([v,l])=>`<button data-set="${key}" data-value="${v}">${l}</button>`).join("")}</div>`;
-function gas(self,partial){
-const gases=[["N₂",78.08,"#397fd5",100,115,70,"Nitrogen"],["O₂",20.95,"#facc15",255,100,42,"Oxygen"],["Ar",.93,"#a78bfa",230,200,25,"Argon"],["CO₂",.04,"#fb7185",315,190,21,"Carbon dioxide"]];
-return `<div class="gasstage">${self.scene()}<svg class="gasart" viewBox="0 0 360 242" role="${partial?"img":"group"}" aria-label="Air bubble divides into coloured gas bubbles"><g class="seed"><circle cx="180" cy="125" r="59" fill="#dcf7ffbb" stroke="white" stroke-width="2"/><text x="180" y="135" text-anchor="middle" fill="#12334c" font-size="28" font-weight="900">AIR</text></g>${gases.map(([n,f,c,x,y,r],i)=>`<g class="branch${!partial&&i===1?" oxygen-toggle":""}" ${!partial&&i===1?'role="button" tabindex="0" aria-label="Oxygen: recombine all gases into air"':""} style="--dx:${180-x}px;--dy:${125-y}px;--delay:${i*.09}s"><circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="white" stroke-width="2"/><ellipse cx="${x-r*.26}" cy="${y-r*.45}" rx="${r*.24}" ry="${r*.12}" fill="white" opacity=".55"/><text x="${x}" y="${y+4}" font-size="${i<2?22:13}" font-weight="800" fill="${i===1?"#392c00":"white"}" text-anchor="middle">${n}</text>${i<2?`<text x="${x}" y="${y+22}" font-size="${i===0?16:11}" fill="${i===1?"#392c00":"white"}" font-weight="700" text-anchor="middle">${fmt(760*f/100,i===0?1:2)+" mmHg"}</text>`:""}</g>`).join("")}</svg></div>${partial?"":`<small class="merge-hint">Tap the yellow O₂ bubble to combine all four gases into AIR again.</small>`}<div class="gaslegend">${gases.map(([n,f,c,x,y,r,name])=>`<div style="display:grid;grid-template-columns:12px 1fr;align-items:start"><i class="swatch" style="background:${c};margin-top:5px"></i><span><strong>${name} (${n})</strong><br><small>${f}% · ${fmt(760*f/100,2)} mmHg</small></span></div>`).join("")}</div><small>Approximate dry air at standard sea level (760 mmHg); water vapour varies. Rare gas bubbles are enlarged for readability. Trace gases are included in the rounded composition. The bubbles represent a mixture, not separate gas layers.</small>`;
+function bubbleTransform({ x, y }, scale) {
+  return `translate(${x}px, ${y}px) scale(${scale})`;
 }
-function planet(moon){
-return `<svg viewBox="0 0 150 145" aria-hidden="true"><rect x="42" y="5" width="66" height="40" rx="6" fill="#398cbe44" stroke="#9ee8ff"/>${Array.from({length:16},(_,i)=>`<circle cx="${49+i*17%53}" cy="${12+i*13%27}" r="1.8" fill="${i%5===0?"#facc15":"#60a5fa"}"/>`).join("")}<path d="M75 48V${moon?64:80}l-6 -7m6 7l6 -7" stroke="#facc15" stroke-width="${moon?2:4}" fill="none"/><circle cx="75" cy="110" r="32" fill="${moon?"#94a3b8":"#278bd6"}"/>${moon?'<g fill="#64748b"><circle cx="61" cy="100" r="8"/><circle cx="88" cy="121" r="10"/></g>':'<path d="M49 96L66 82L83 96L76 110L87 126L73 139L59 125L62 112Z M93 89L102 104L95 115L85 105Z" fill="#74ba70"/>'}</svg>`;
+
+class AtmosphereModule extends HTMLElement {
+  connectedCallback() {
+    if (this.shadowRoot) return;
+
+    const root = this.attachShadow({ mode: "open" });
+    root.innerHTML = `
+      <style>${styles}</style>
+      <div class="module-label">Module 01 · Respiratory physiology</div>
+      <h2>Atmosphere and Gas Physics</h2>
+      <div class="scene">
+        ${landscape}
+        <button class="air" id="air" type="button" aria-label="Split AIR into its gases">AIR</button>
+        <div class="scene-hint">Tap the floating AIR bubble to explore</div>
+        <ul class="gas-bubbles" role="list" aria-label="Approximate dry air composition" tabindex="-1" hidden>
+          ${dryAir.map(({ name, symbol, percentage, color }) => `
+            <li class="gas-bubble" style="--gas-color:${color}">
+              <span class="gas-symbol" aria-hidden="true">${symbol}</span>
+              <span class="gas-name">${name}</span>
+              <span class="gas-percentage">${percentage}</span>
+              ${symbol === "O₂" ? '<button class="oxygen-button" type="button" aria-label="Focus oxygen, 20.95%"></button>' : ""}
+            </li>`).join("")}
+        </ul>
+      </div>`;
+
+    const air = root.getElementById("air");
+    const hint = root.querySelector(".scene-hint");
+    const bubbles = root.querySelector(".gas-bubbles");
+    const gasBubbles = Array.from(bubbles.children);
+    const oxygen = root.querySelector(".oxygen-button");
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const focusLabel = oxygen.getAttribute("aria-label");
+    const focusedScale = bubble => bubble.contains(oxygen) ? 2 : .5;
+    let focusAnimations = [];
+
+    air.addEventListener("click", () => {
+      const origin = air.getBoundingClientRect();
+      air.hidden = true;
+      hint.hidden = true;
+      bubbles.hidden = false;
+
+      for (const bubble of gasBubbles) {
+        const { x, y } = centerOffset(origin, bubble.getBoundingClientRect());
+        bubble.style.setProperty("--burst-x", `${x}px`);
+        bubble.style.setProperty("--burst-y", `${y}px`);
+      }
+      bubbles.dataset.burst = "";
+      bubbles.focus({ preventScroll: true });
+    });
+
+    function resetAir() {
+      bubbles.hidden = true;
+      delete bubbles.dataset.burst;
+      delete bubbles.dataset.oxygenFocused;
+      delete bubbles.dataset.merging;
+      delete air.dataset.reforming;
+      air.hidden = false;
+      hint.hidden = false;
+      oxygen.setAttribute("aria-label", focusLabel);
+      air.focus({ preventScroll: true });
+    }
+
+    oxygen.addEventListener("click", async () => {
+      if (Object.hasOwn(bubbles.dataset, "merging")) return;
+
+      const initialBoxes = gasBubbles.map(bubble => bubble.getBoundingClientRect());
+      if (!Object.hasOwn(bubbles.dataset, "oxygenFocused")) {
+        bubbles.dataset.oxygenFocused = "";
+        oxygen.setAttribute("aria-label", "Combine the gases back into AIR");
+
+        if (motion.matches) return;
+        focusAnimations = gasBubbles.map((bubble, index) => {
+          const start = initialBoxes[index];
+          const end = bubble.getBoundingClientRect();
+          const scale = focusedScale(bubble);
+          return bubble.animate([
+            { transform: bubbleTransform(centerOffset(start, end), start.width / end.width * scale) },
+            { transform: `scale(${scale})` },
+          ], { duration: 650, easing: "cubic-bezier(.2,.75,.25,1)" });
+        });
+        return;
+      }
+
+      if (motion.matches) {
+        focusAnimations.forEach(animation => animation.cancel());
+        focusAnimations = [];
+        resetAir();
+        return;
+      }
+
+      bubbles.dataset.merging = "";
+      air.dataset.reforming = "";
+      air.hidden = false;
+      const destination = air.getBoundingClientRect();
+
+      focusAnimations.forEach(animation => animation.cancel());
+      focusAnimations = [];
+      const mergeAnimations = gasBubbles.map((bubble, index) => {
+        const start = initialBoxes[index];
+        const anchor = bubble.getBoundingClientRect();
+        const scale = focusedScale(bubble);
+        const baseWidth = anchor.width / scale;
+        return bubble.animate([
+          { transform: bubbleTransform(centerOffset(start, anchor), start.width / baseWidth), opacity: 1 },
+          { transform: bubbleTransform(centerOffset(destination, anchor), .18), opacity: 0 },
+        ], { duration: 650, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
+      });
+
+      await Promise.allSettled(mergeAnimations.map(animation => animation.finished));
+      resetAir();
+      mergeAnimations.forEach(animation => animation.cancel());
+      air.animate([{ opacity: .3, scale: ".8" }, { opacity: 1, scale: "1" }], {
+        duration: 180,
+        easing: "ease-out",
+      });
+    });
+  }
 }
-const introIcons=[
-'<path d="M0 62L32 15L57 58L93 12L130 62V76H0Z" fill="#789da9"/><path d="M0 65Q65 48 130 65V76H0Z" fill="#6cb779"/>',
-'<g stroke="#d6f6ff" stroke-width="2" fill="none"><path d="M10 25H96Q115 25 105 14M17 38H120M5 50H90Q112 50 103 61"/></g>',
-'<ellipse cx="70" cy="35" rx="31" ry="29" fill="#57c5ea" stroke="#c5f8ff" stroke-width="2"/><path d="M66 63H74L79 71H61Z" fill="#57c5ea"/><path d="M5 35H29l-7 -6m7 6l-7 6" stroke="white" fill="none"/>',
-'<circle cx="41" cy="38" r="23" fill="#60a5fa"/><circle cx="92" cy="27" r="15" fill="#facc15"/><circle cx="101" cy="57" r="8" fill="#fb7185"/><circle cx="69" cy="61" r="6" fill="#a78bfa"/><text x="41" y="43" fill="white" text-anchor="middle" font-size="13">N₂</text><text x="92" y="31" fill="#493600" text-anchor="middle" font-size="11">O₂</text>'];
-function massArt(){return `<svg class="visualsvg" viewBox="0 0 340 190" aria-label="Oxygen and nitrogen molecular masses"><g>${[[69,"O","#facc15","#392c00"],[102,"O","#facc15","#392c00"],[235,"N","#60a5fa","white"],[268,"N","#60a5fa","white"]].map(([x,n,c,fg])=>`<circle cx="${x}" cy="40" r="23" fill="${c}"/><text x="${x}" y="45" fill="${fg}" text-anchor="middle" font-weight="bold">${n}</text>`).join("")}</g><text x="86" y="79" text-anchor="middle" fill="white" font-size="12">16 + 16 = 32 u</text><text x="252" y="79" text-anchor="middle" fill="white" font-size="12">14 + 14 = 28 u</text><path d="M87 86L144 108M252 86L196 108" stroke="#c2eafa" stroke-dasharray="4 3" fill="none"/><circle id="masscircle" cx="170" cy="140" r="22" fill="#80d4f533" stroke="#a9edff"/><g id="massdots"></g><rect x="143" y="131" width="54" height="19" rx="5" fill="#0b273d"/><text id="masslabel" x="170" y="144" fill="white" text-anchor="middle" font-size="11" font-weight="bold">1 L</text></svg>`}
-function mountainArt(){return `<svg class="visualsvg" viewBox="0 0 340 205" role="img" aria-label="Same person, two reference heights"><path d="M0 178L72 130L180 58L260 135L340 178V205H0Z" fill="#6e919f"/><path d="M150 80L180 58L210 82L180 75Z" fill="white"/><circle cx="180" cy="28" r="7" fill="#facc15"/><path d="M180 36V48M171 40H189M180 48L174 57M180 48L186 57" stroke="#facc15" stroke-width="3"/><path d="M14 178H326" stroke="#60dbff" stroke-dasharray="6 4"/><path d="M105 58V178M100 58H110M100 178H110" stroke="#facc15" stroke-width="2"/><text x="94" y="118" text-anchor="middle" transform="rotate(-90 94 118)" fill="#facc15" font-size="12">1,000 m above sea level</text><path d="M182 58H324" stroke="#5eead4" stroke-dasharray="4 3"/><text x="253" y="49" fill="#5eead4" font-size="11" text-anchor="middle">0 m above ground</text><text x="170" y="197" text-anchor="middle" fill="white" font-size="12">Sea level reference</text></svg>`}
-function columnArt(){return `<svg class="visualsvg" viewBox="0 0 340 245" role="img" aria-label="Atmospheric column"><defs><linearGradient id="cs" x2="0" y2="1"><stop stop-color="#0a1a36"/><stop offset="1" stop-color="#84d7f2"/></linearGradient></defs><rect width="340" height="245" fill="url(#cs)"/><rect x="105" y="10" width="120" height="196" fill="#c6e9ff22" stroke="white" stroke-dasharray="4 3"/>${Array.from({length:70},(_,i)=>`<circle cx="${110+i*29%110}" cy="${15+Math.sqrt((i+1)/70)*183}" r="2" fill="${i%5===0?"#facc15":"#d7f1ff"}"/>`).join("")}<g stroke="#facc15" stroke-width="2.5" fill="none">${[130,165,200].map(x=>`<path d="M${x} 20V197l-6 -9m6 9l6 -9"/>`).join("")}</g><path d="M0 211L70 192L105 211H225L275 190L340 213V245H0Z" fill="#3b8f65"/><rect x="104" y="206" width="122" height="12" fill="#e4eaf0"/><rect x="22" y="93" width="296" height="48" rx="9" fill="#0d263bed"/><text x="170" y="113" text-anchor="middle" fill="white" font-size="12">Air mass above each square metre</text><text x="170" y="132" text-anchor="middle" fill="#facc15" font-weight="bold" font-size="18">≈ 10,330 kg (10.3 tonnes)</text><text x="166" y="236" text-anchor="middle" fill="white" font-size="12">1 m² at sea level</text></svg>`}
-p.visual=function(k){
-const S=(...a)=>this.slider(...a);
-switch(k){
-case "intro":return `<div class="introgrid">${[["Air is everywhere","It surrounds the mountains, waterfalls and us."],["Air is colourless","We see the effects of air rather than the air itself."],["Air occupies space","It has volume and fills the available space."],["Air is a mixture","It contains several different gases."]].map(([a,b],i)=>`<div class="fact"><svg viewBox="0 0 130 76"><rect width="130" height="76" rx="8" fill="#35718f"/>${introIcons[i]}</svg><b>${a}</b><small>${b}</small></div>`).join("")}</div><div class="explain">Every breath begins with this invisible mixture of gases.</div>`;
-case "composition":return gas(this,false)+`<div class="equation">Total atmospheric pressure = 760 mmHg (standard sea level)</div><details style="background:#15364b;padding:12px;border-radius:12px"><summary style="cursor:pointer;font-weight:bold">Four basic characteristics of air</summary><div style="margin-top:12px">${this.visual("intro")}</div></details>`;
-case "mass2":return massArt()+`<div class="explain"><b>How do we get 1.2 g/L?</b><br>One mole is a group of approximately 6.022 × 10²³ particles. Oxygen has 32 g/mol and nitrogen 28 g/mol. The average molar mass of dry air is approximately 29 g/mol. At 20°C and standard sea-level pressure, one mole occupies about 24 L.</div><div class="equation">29 g ÷ 24 L ≈ 1.2 g/L</div>`+S("massvol","Air volume (litres)",1,1000,1,1)+pills("massvol",[[1,"1 L"],[100,"100 L"],[1000,"1,000 L"]])+`<div class="two">${stat("Mass of air","airmass")}${stat("Volume","airvolume")}</div><small>Constant temperature and pressure; molecule count in the picture is schematic.</small>`;
-case "gravity2":return `<div class="equation">Weight (N) = Mass (kg) × Gravity (m/s²)</div><p>Take the same sealed rigid container to Earth and to the Moon. No molecules enter or leave. Its mass stays the same, but the Moon pulls it with less force.</p>`+S("gravityvol","Volume filled on Earth (litres)",1,1000,1,1000)+pills("gravityvol",[[1,"1 L"],[1000,"1 m³"]])+`<div class="two"><div class="stat">${planet(false)}<b>Earth</b><br><small>9.81 m/s²</small><strong id="earthweight">—</strong></div><div class="stat">${planet(true)}<b>Moon</b><br><small>1.62 m/s²</small><strong id="moonweight">—</strong></div></div>${stat("Same air mass on both","samemass")}<div class="explain">Mass is the amount of matter. Weight is the gravitational force on it, measured in newtons. A scale reports an equivalent mass in kilograms; buoyancy can affect its reading.</div><h4 style="margin:0">How much air is in a room?</h4><div class="demo centerbox"><div class="room">${this.particles(36)}<b id="roommass2"></b></div></div>`+S("length","Room length (m)",2,10,1,5)+S("width","Room width (m)",2,10,1,5)+S("height","Room height (m)",2,5,1,3)+`<div class="metric" id="roomcalc"></div>`;
-case "pressure2":return columnArt()+`<div class="equation">Pressure = Force ÷ Area</div><p>Imagine an ocean of air above us. The mass above 1 m² is about 10,330 kg. Multiply by gravity (9.81 m/s²) and divide by 1 m²: approximately 101,325 pascals, or 760 mmHg at standard sea level.</p><div class="demo pressurebox"><canvas id="collision" width="640" height="230" style="width:100%;height:auto;display:block"></canvas><span class="pa top">↑ ↑ ↑</span><span class="pa left">←</span><span class="pa right">→</span><span class="pa bottom">↓ ↓ ↓</span></div><div class="explain"><b>Why pressure in all directions?</b> Gravity acts downward. Gas molecules move randomly and transfer momentum when they hit surfaces. In a stationary gas, pressure acts in all directions. The vertical pressure gradient balances gravity.</div>`;
-case "partial2":return gas(this,true)+`<div class="equation">Total atmospheric pressure = 760 mmHg</div><p>Each gas contributes its fraction: oxygen is 20.95% of 760, or about 159 mmHg. Nitrogen contributes about 593 mmHg.</p>`+S("fio","Oxygen concentration (%)",21,100,1,21)+`<div class="gasbar"><i id="oxygenbar"></i></div><div class="metric" id="partialresult"></div><small>Slider represents a separate dry gas mixture at sea level. Humidified inspired oxygen pressure is lower.</small>`;
-case "gauge2":return mountainArt()+`<p>The person at the summit is 1,000 m above sea level, but 0 m above the ground beneath their feet. Nothing changed except the reference.</p><div class="two">${stat("Absolute · vacuum = 0","absolute")}${stat("Gauge · atmosphere = 0","gauge")}</div>`+S("gaugep","Airway gauge pressure (cmH₂O)",-5,20,1,0)+pills("gaugep",[[0,"Atmosphere"],[5,"PEEP +5"],[10,"+10"]])+`<div class="equation">Absolute = atmospheric pressure + gauge pressure</div><div class="explain" id="gaugeexplain"></div><small>Standard sea level: 760 mmHg ≈ 1,033.2 cmH₂O absolute. Actual local pressure varies.</small>`;
-case "human":return `<canvas class="humancanvas" id="human" width="720" height="690" role="img" aria-label="Front-facing transparent human and pressure-dependent airflow"></canvas>`+S("alvp","Alveolar pressure (cmH₂O gauge)",-5,5,.5,0)+pills("alvp",[[-1,"Inspiration"],[0,"No flow"],[1,"Expiration"]])+`<div class="metric" id="humanresult" aria-live="polite"></div><small>Relative airflow magnitude (constant resistance)</small><div class="flowmeter"><i id="flowlevel"></i></div><div class="equation">Airflow = pressure difference ÷ resistance</div><small>Open airway, fixed resistance, instantaneous schematic flow. Less gradient means less flow; equal pressures mean no net bulk flow. The animation is not a complete physiological breath.</small>`;
-default:return oldVisual.call(this,k);
-}};
-p.update=function(){
-const r=this.shadowRoot,v=this.val,k=this.topics[this.step]?.[2],put=(id,s)=>{let e=r.getElementById(id);if(e)e.textContent=s};
-if(k==="mass2"){let m=v.massvol*1.2;put("airmass",m>=1000?fmt(m/1000,3)+" kg":fmt(m)+" g");put("airvolume",fmt(v.massvol)+" L");put("masslabel",fmt(v.massvol)+" L");let rad=19+Math.cbrt(v.massvol)*2.4,n=Math.round(12+v.massvol*.06);r.getElementById("masscircle").setAttribute("r",rad);r.getElementById("massdots").innerHTML=Array.from({length:n},(_,i)=>{let a=i*2.39996,d=Math.sqrt((i+.5)/n)*(rad-3);return `<circle cx="${170+Math.cos(a)*d}" cy="${140+Math.sin(a)*d}" r="1.8" fill="${i%5===0?"#facc15":"#60a5fa"}"/>`}).join("")}
-else if(k==="gravity2"){let m=v.gravityvol*.0012;put("samemass",fmt(m,4)+" kg");put("earthweight",fmt(m*9.81,4)+" N");put("moonweight",fmt(m*1.62,4)+" N");let vol=v.length*v.width*v.height,rm=vol*1.2;put("roommass2",fmt(rm)+" kg");put("roomcalc",fmt(vol)+" m³ of air = "+fmt(rm)+" kg mass; gravitational weight ≈ "+fmt(rm*9.81)+" N")}
-else if(k==="partial2"){r.getElementById("oxygenbar").style.width=v.fio+"%";put("partialresult","PO₂ = "+fmt(v.fio)+"% × 760 = "+fmt(v.fio*7.6)+" mmHg")}
-else if(k==="gauge2"){put("absolute",fmt(1033.23+v.gaugep)+" cmH₂O");put("gauge",(v.gaugep>0?"+":"")+v.gaugep+" cmH₂O");put("gaugeexplain",v.gaugep===0?"Atmospheric pressure is not absent. We call it zero because it is our reference point.":(v.gaugep>0?"The airway pressure is "+v.gaugep+" cmH₂O above":"The airway pressure is "+Math.abs(v.gaugep)+" cmH₂O below")+" the surrounding atmosphere.")}
-else if(k==="human"){let a=v.alvp;put("humanresult",a===0?"Equal pressures → no net airflow":(a<0?"Air enters the human":"Air leaves the human")+" · pressure difference "+fmt(Math.abs(a))+" cmH₂O");r.getElementById("flowlevel").style.width=(Math.abs(a)/5*100)+"%"}
-else if(k==="altitude"||k==="compress")oldUpdate.call(this);
-r.querySelectorAll("[data-set]").forEach(b=>b.classList.toggle("selected",Number(b.dataset.value)===v[b.dataset.set]));
-};
-p.stopAnimation=function(){if(this.frame)cancelAnimationFrame(this.frame);this.frame=0};
-p.disconnectedCallback=function(){this.stopAnimation()};
-p.startAnimation=function(k){
-this.stopAnimation();let r=this.shadowRoot,reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
-if(k==="human"){
-let c=r.getElementById("human"),g=c.getContext("2d"),last=0,phase=0;if(!g)return;
-let routes=[[[180,14],[180,70],[180,108],[180,174],[139,207],[113,257]],[[180,14],[180,70],[180,108],[180,174],[221,207],[247,257]]];
-function pos(a,t){let n=t*(a.length-1),i=Math.min(a.length-2,Math.floor(n)),f=n-i;return[a[i][0]+(a[i+1][0]-a[i][0])*f,a[i][1]+(a[i+1][1]-a[i][1])*f]}
-const draw=ts=>{let a=this.val.alvp||0,dt=Math.min(40,ts-(last||ts));last=ts;phase=(phase+dt*Math.abs(a)*.00019)%1;g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,360,345);let sky=g.createLinearGradient(0,0,0,345);sky.addColorStop(0,"#78ccf6");sky.addColorStop(1,"#18465a");g.fillStyle=sky;g.fillRect(0,0,360,345);g.fillStyle="#739aa9";g.beginPath();g.moveTo(0,222);g.lineTo(62,118);g.lineTo(142,220);g.lineTo(285,94);g.lineTo(360,221);g.lineTo(360,345);g.lineTo(0,345);g.fill();
-g.strokeStyle="#d9f7ffaa";g.fillStyle="#e0f3ff22";g.lineWidth=1.5;g.beginPath();g.ellipse(180,76,34,44,0,0,Math.PI*2);g.fill();g.stroke();g.beginPath();g.moveTo(165,116);g.lineTo(165,132);g.bezierCurveTo(94,136,76,151,73,185);g.lineTo(80,322);g.lineTo(280,322);g.lineTo(287,185);g.bezierCurveTo(284,151,266,136,195,132);g.lineTo(195,116);g.fill();g.stroke();
-for(let s of [-1,1]){g.fillStyle="#fda4af88";g.strokeStyle="#fda4af";g.beginPath();g.moveTo(180+s*11,153);g.bezierCurveTo(180+s*80,135,180+s*113,233,180+s*81,281);g.bezierCurveTo(180+s*61,304,180+s*15,295,180+s*12,270);g.closePath();g.fill();g.stroke()}
-g.strokeStyle="#bae6fd";g.lineWidth=10;g.lineCap="round";g.beginPath();g.moveTo(180,70);g.lineTo(180,174);g.lineTo(139,207);g.lineTo(113,257);g.moveTo(180,174);g.lineTo(221,207);g.lineTo(247,257);g.stroke();g.lineWidth=5;g.beginPath();g.moveTo(170,66);g.lineTo(180,79);g.moveTo(170,89);g.lineTo(180,90);g.stroke();g.strokeStyle="#fbbf24";g.lineWidth=4;g.beginPath();g.moveTo(91,307);g.quadraticCurveTo(180,279,269,307);g.stroke();g.fillStyle="#0b3550";g.font="bold 12px Arial";g.fillText("Atmosphere: 0 cmH₂O",8,30);g.fillStyle="white";g.fillText("Alveoli: "+(a>0?"+":"")+a.toFixed(1)+" cmH₂O",12,337);g.fillText("Nose / mouth",218,91);
-if(a!==0){let count=Math.ceil(Math.abs(a)*2)+2;for(let i=0;i<count;i++){let t=((reduced?.2:phase)+i/count)%1;if(a>0)t=1-t;let q=pos(routes[i%2],t);g.fillStyle="#facc15";g.beginPath();g.arc(q[0],q[1],4.6,0,Math.PI*2);g.fill();g.strokeStyle="#fff";g.lineWidth=.8;g.stroke()}g.fillStyle="#ecfeff";g.font="bold 16px Arial";g.fillText(a<0?"↓":"↑",197,135)}else{for(let i=0;i<5;i++){g.fillStyle="#facc15";g.beginPath();g.arc(154+i*13,16,3,0,Math.PI*2);g.fill()}g.fillStyle="#effaff";g.font="bold 12px Arial";g.fillText("NO NET FLOW",230,160)}
-if(!reduced&&this.isConnected)this.frame=requestAnimationFrame(draw)};
-this.redrawStatic=()=>draw(0);draw(0);
-}else if(k==="pressure2"){let c=r.getElementById("collision"),g=c.getContext("2d");if(!g)return;let ps=Array.from({length:32},(_,i)=>({x:15+i*47%285,y:12+i*23%86,vx:(i*17%11-5)*.28,vy:(i*13%9-4)*.31,i}));const draw=()=>{g.setTransform(2,0,0,2,0,0);g.fillStyle="#102b43";g.fillRect(0,0,320,115);g.strokeStyle="#8ce9ff";g.strokeRect(3,3,314,109);ps.forEach(q=>{q.x+=q.vx;q.y+=q.vy;let hit=false;if(q.x<8||q.x>312){q.vx*=-1;q.x=Math.max(8,Math.min(312,q.x));hit=true}if(q.y<8||q.y>107){q.vy*=-1;q.y=Math.max(8,Math.min(107,q.y));hit=true}g.fillStyle=q.i%5===0?"#facc15":"#60a5fa";g.beginPath();g.arc(q.x,q.y,3,0,Math.PI*2);g.fill();if(hit){g.strokeStyle="#fff2a8";g.beginPath();g.arc(q.x,q.y,7,0,Math.PI*2);g.stroke()}});if(!reduced&&this.isConnected)this.frame=requestAnimationFrame(draw)};draw()}
-};
-p.draw=function(){
-this.stopAnimation();this.redrawStatic=null;let t=this.topics[this.step],r=this.shadowRoot;
-r.innerHTML=`<style>${style}\n.oxygen-toggle{cursor:pointer;touch-action:manipulation}.oxygen-toggle:hover circle,.oxygen-toggle:focus-visible circle{stroke:#fff;stroke-width:4;filter:drop-shadow(0 0 5px #fff)}.merge-hint{text-align:center;color:#fde047}.gasstage.merging .branch{pointer-events:none;animation:branch .65s cubic-bezier(.4,0,.2,1) 0s reverse both}.gasstage.merging .seed{animation:seed .65s ease-in .1s reverse both}.gasstage.merging .oxygen-toggle{cursor:default}</style><div class="heading"><div><div class="sub">Module 01 · Respiratory physiology</div><h2>Atmosphere and Gas Physics</h2></div></div><div class="scene ${t?"active":""}">${this.scene()}<button class="air" id="air" aria-label="Explore the characteristics of air">AIR</button><div class="scenehint">Tap the floating AIR bubble to explore</div>${t?`<article class="popup" role="dialog" aria-label="${t[0]}"><div class="pophead"><div class="sub">Concept ${this.step+1} of ${this.topics.length}</div><button id="close" aria-label="Close concept">×</button></div><div class="progress"><i style="width:${(this.step+1)/this.topics.length*100}%"></i></div><div class="popbody"><h3>${t[0]}</h3><p>${t[1]}</p>${this.visual(t[2])}</div><div class="popfoot"><button id="prev" ${this.step===0?"disabled":""}>← Previous</button><button id="replay">Replay</button><button id="next" class="next">${this.step===this.topics.length-1?"Finish":"Next →"}</button></div></article>`:""}</div>`;
-const go=i=>{this.step=i;this.val={};this.draw();if(i>=0)r.querySelector(".popbody").scrollTop=0};
-r.getElementById("air").onclick=()=>go(0);if(!t)return;
-if(t[2]==="composition"){const oxygen=r.querySelector(".oxygen-toggle"),stage=r.querySelector(".gasstage");let merging=false;const merge=()=>{if(merging)return;merging=true;oxygen.setAttribute("aria-disabled","true");if(matchMedia("(prefers-reduced-motion: reduce)").matches){go(-1);return}stage.classList.add("merging");setTimeout(()=>{if(this.isConnected&&r.querySelector(".gasstage")===stage&&this.topics[this.step]?.[2]==="composition")go(-1)},820)};oxygen.onclick=merge;oxygen.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();merge()}};}
-r.getElementById("close").onclick=()=>go(-1);r.getElementById("prev").onclick=()=>go(Math.max(0,this.step-1));r.getElementById("next").onclick=()=>go(this.step===this.topics.length-1?-1:this.step+1);r.getElementById("replay").onclick=()=>go(this.step);
-r.querySelectorAll("input").forEach(el=>{this.val[el.dataset.key]=Number(el.value);el.oninput=()=>{this.val[el.dataset.key]=Number(el.value);r.querySelector('[data-out="'+el.dataset.key+'"]').textContent=el.value;this.update();if(this.redrawStatic&&matchMedia("(prefers-reduced-motion: reduce)").matches)this.redrawStatic()}});
-r.querySelectorAll("[data-set]").forEach(b=>b.onclick=()=>{let el=r.querySelector('[data-key="'+b.dataset.set+'"]');if(el){el.value=b.dataset.value;el.oninput()}});
-this.update();this.startAnimation(t[2]);
-};
-})(AtmosphereModule,"\n:host{display:block;color:#eff8ff;font:16px/1.5 system-ui,sans-serif}*{box-sizing:border-box}h2,h3,p{margin:0}button{font:inherit;border:1px solid #41647a;background:#16384c;color:#fff;padding:11px 16px;border-radius:12px;cursor:pointer;min-height:44px}button:disabled{opacity:.35;cursor:default}button:focus-visible,input:focus-visible{outline:3px solid #facc15;outline-offset:3px}.heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.sub{color:#a7cfde;font-size:.8rem;letter-spacing:.13em;text-transform:uppercase}.scene{position:relative;overflow:hidden;min-height:330px;aspect-ratio:2/1;border-radius:22px;border:1px solid #6fadc1;background:#4c9bd2}.land{position:absolute;inset:0;width:100%;height:100%}.cascade{animation:fall 1s linear infinite}@keyframes fall{to{stroke-dashoffset:-39}}.air{position:absolute;left:42%;top:27%;width:118px;height:118px;border-radius:50%;border:2px solid #fff;background:radial-gradient(circle at 28% 24%,#ffffffbc 0%,#d9fbff48 24%,#9bd7ff55 65%,#dbffffc9 100%);color:#10334c;font-size:1.65rem;font-weight:900;box-shadow:inset 0 0 20px #fff9,0 10px 35px #1c6b9150;animation:float 5s ease-in-out infinite}.air:hover{filter:brightness(1.1)}@keyframes float{0%,100%{transform:translate(-25%,-5%)}50%{transform:translate(15%,-20%)}}.scenehint{position:absolute;bottom:14px;left:14px;right:14px;display:inline-block;width:fit-content;background:#092b43d9;border-radius:10px;padding:8px 12px;color:white;font-weight:600}.lesson{background:#102a3c;border:1px solid #345b71;border-radius:18px;padding:clamp(14px,3vw,24px);margin-top:16px;display:grid;gap:14px}.lesson p{color:#cbe0ed}.lesson h3{font-size:clamp(1.35rem,4vw,1.9rem);color:#fff}.demo{position:relative;min-height:190px;border-radius:14px;background:#081d30;overflow:hidden}.centerbox{display:grid;place-items:center;align-content:center;gap:14px;padding:16px}.particle{position:absolute;width:7px;height:7px;border-radius:100%;left:var(--x);top:var(--y);opacity:.85;animation:drift var(--speed) ease-in-out var(--delay) infinite alternate}.particle.fade{animation:fade 4s ease-in-out var(--delay) infinite}@keyframes drift{to{transform:translate(14px,-17px)}}@keyframes fade{50%{opacity:.03;transform:translate(9px,10px)}}.center,.mix{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;background:#092236df;padding:12px;border-radius:12px;min-width:60%}.mix{display:grid;gap:5px;font-size:1.25rem}.bar,.gasbar{height:24px;border-radius:20px;overflow:hidden;display:flex;background:#60a5fa}.bar i,.gasbar i{display:block;background:#facc15}.gasbar{width:90%;height:52px}.wind{font-size:3rem;position:absolute;top:10px;left:15%;color:#e0f2fe}.balloon{display:grid;place-items:center;border-radius:50% 50% 48% 48%;background:radial-gradient(circle at 30% 25%,#f6ffff,#48c8e9 45%,#15749b);color:#0b344f;font-weight:800;transition:width .25s,height .25s}.molecules{display:flex;flex-wrap:wrap;gap:30px;justify-content:center}.molecules>div{display:flex;align-items:center;flex-wrap:wrap;max-width:128px;justify-content:center}.molecules b{width:100%;text-align:center;margin-top:10px}.atom{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-weight:bold}.atom.o{background:#facc15;color:#503b00}.atom.n{background:#2563eb}.room{position:relative;width:min(90%,310px);height:140px;border:2px solid #67e8f9;background:#244d6c55;display:grid;place-items:center;box-shadow:10px -10px #294e69}.room b{z-index:1;font-size:1.5rem;background:#092236df;padding:8px;border-radius:9px}.column{display:grid;justify-items:center;align-content:center;min-height:250px;background:linear-gradient(#10233e,#659ec6)}.columnair{height:190px;width:110px;position:relative;border:1px dashed #fff;background:linear-gradient(transparent,#c8faff55);overflow:hidden}.gravity{position:absolute;top:28%;width:100%;text-align:center;color:#facc15;font-size:2rem;font-weight:bold}.columnbase{background:#13283a;padding:7px 14px;border-radius:4px}.pressurebox{padding:30px 60px}.chamber{position:relative;min-height:155px;border:2px solid #67e8f9;border-radius:8px;overflow:hidden}.pa{position:absolute;color:#5eead4;font-size:1.5rem;font-weight:900}.pa.top{top:0;left:42%}.pa.bottom{bottom:0;left:42%}.pa.left{top:42%;left:15px}.pa.right{top:42%;right:15px}.mountain{background:linear-gradient(#1d64a8,#b9e9f9);min-height:250px}.mountshape{position:absolute;bottom:0;left:20%;width:75%;height:95%;background:linear-gradient(#fff 0 25%,#63838c 26%);clip-path:polygon(50% 0,100% 100%,0 100%)}.altbubble{position:absolute;z-index:1;left:12%;bottom:5%;border-radius:50%;width:50px;height:50px;background:#c6f7f8;color:#12364b;display:grid;place-items:center;font-weight:bold;transition:bottom .25s}.sea{position:absolute;bottom:5px;right:5px;color:#122b3e;background:#eff8ff;padding:2px 5px}.gauges,.flowbox{display:flex;gap:12px;width:100%;justify-content:center;align-items:center;text-align:center}.gauges>div,.flowbox>div:not(#arrow){display:grid;place-items:center;background:#153c55;padding:12px;border-radius:12px;min-width:0;flex:1}.gauges b{font-size:clamp(1.3rem,5vw,2.5rem);color:#facc15}.flowbox b{font-size:1.7rem}.flowbox #arrow{font-size:2.4rem;color:#5eead4}.piston{position:relative;height:140px;width:170px;border:2px solid #a5d8ed;overflow:hidden}.piston #gasvolume{position:absolute;bottom:0;width:100%;background:#3485b64a;overflow:hidden;transition:height .2s}.piston #pistonhead{position:absolute;width:100%;height:12px;background:#c4dbe5;transition:bottom .2s}.range{display:grid;grid-template-columns:1fr auto;gap:4px;font-size:.9rem}.range output{font-weight:700;color:#facc15}.range input{grid-column:1/-1;width:100%;accent-color:#67e8f9}.metric{padding:12px;background:#092033;border-left:3px solid #67e8f9;border-radius:7px;font-weight:750;color:#e1f7ff;font-size:1.1rem}.controls{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}.next{background:#91eaf4;color:#092536;font-weight:800}.jump{width:100%;background:#102a3c;color:white;border:1px solid #40677c;border-radius:10px;padding:12px;font:inherit}.progress{height:5px;background:#284b5e;border-radius:5px;overflow:hidden}.progress i{display:block;background:#67e8f9;height:100%;transition:width .2s}small{color:#bcd9e8}@media(max-width:550px){.scene{aspect-ratio:4/3;min-height:250px}.air{width:90px;height:90px;font-size:1.25rem}.pressurebox{padding:30px 35px}.gauges{gap:6px}.gauges>div{padding:8px}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}\n.scene{aspect-ratio:auto;min-height:clamp(420px,65vh,730px);isolation:isolate;display:grid;place-items:center;padding:16px}.scene.active{min-height:clamp(500px,75vh,820px)}.scene>.land{z-index:-2}.scene.active:before{content:\"\";position:absolute;inset:0;background:#071c303b;z-index:-1}.scene.active>.air,.scene.active>.scenehint{display:none}\n.popup{position:relative;width:min(100%,760px);max-height:min(76vh,780px);display:flex;flex-direction:column;background:#091c2ff5;border:1px solid #9ce6f0aa;border-radius:20px;box-shadow:0 24px 80px #00172988;overflow:hidden}.pophead,.popfoot{padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#102a3c}.pophead{border-bottom:1px solid #36586d}.pophead button{padding:5px 12px;min-height:42px;font-size:1.25rem}.popbody{overflow:auto;overscroll-behavior:contain;padding:16px 20px;display:grid;gap:12px}.popbody h3{font-size:clamp(1.4rem,4vw,2rem);line-height:1.18}.popbody p{color:#d1e4ef}.popfoot{border-top:1px solid #34576d}.popfoot button{flex:1;padding:10px 8px}.progress{height:4px;border-radius:0;flex-shrink:0}\n.two,.introgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.fact,.stat{border:1px solid #41697e;border-radius:12px;padding:12px;background:#15364b}.fact b,.stat strong{display:block}.fact svg{width:100%;height:70px;display:block}.fact small{display:block}.stat{text-align:center}.stat strong{font-size:clamp(1.1rem,4vw,1.75rem);color:#fde047}.stat svg{width:100%;max-height:145px}.visualsvg{display:block;width:100%;max-height:275px;background:#0c273c;border-radius:12px}.gasstage{position:relative;overflow:hidden;border-radius:14px;background:#327ba4}.gasstage>.land{opacity:.78}.gasstage>.gasart{position:relative;display:block;width:100%;max-height:275px}.branch{transform-box:fill-box;transform-origin:center;animation:branch .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--delay,0s)}@keyframes branch{from{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.18)}to{opacity:1;transform:translate(0,0) scale(1)}}.seed{animation:seed .65s ease-out forwards;transform-origin:center;transform-box:fill-box}@keyframes seed{to{opacity:0;transform:scale(.3)}}.gaslegend{display:grid;grid-template-columns:1fr 1fr;gap:8px}.gaslegend>div{background:#15364b;padding:8px 10px;border-radius:10px;display:flex;align-items:center;gap:8px;font-size:.9rem}.swatch{width:12px;height:12px;border-radius:50%;flex:none}.gaslegend b{margin-left:auto}.equation{background:#163d50;border:1px solid #40768c;padding:12px;border-radius:10px;text-align:center;font-weight:800;color:#d9faff}.explain{border-left:3px solid #67e8f9;padding:8px 12px;background:#122c40;color:#e0edf5}.pills{display:flex;gap:8px;flex-wrap:wrap}.pills button{flex:1}.pills button.selected{background:#91eaf4;color:#082839;font-weight:bold}.humancanvas{display:block;width:100%;height:auto;max-height:340px;object-fit:contain;border-radius:12px;background:#76bce7}.flowmeter{height:14px;border-radius:10px;overflow:hidden;background:#25455b}.flowmeter i{display:block;height:100%;background:linear-gradient(90deg,#5eead4,#facc15);transition:width .12s}\n@media(max-width:550px){.scene{padding:7px;min-height:440px}.scene.active{min-height:70vh}.popup{max-height:78vh;border-radius:15px}.pophead,.popbody{padding:12px}.popfoot{padding:10px 8px}.fact{padding:9px}.fact svg{height:60px}.gaslegend>div{font-size:.8rem;padding:7px}.humancanvas{max-height:290px}}@media(prefers-reduced-motion:reduce){.seed{display:none}.branch{opacity:1;transform:none}.flowmeter i{transition:none}}");
-if(!customElements.get('atmosphere-module'))customElements.define('atmosphere-module',AtmosphereModule);
+
+if (!customElements.get("atmosphere-module")) {
+  customElements.define("atmosphere-module", AtmosphereModule);
+}
