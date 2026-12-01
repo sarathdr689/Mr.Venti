@@ -8,6 +8,10 @@ const dryAir = [
 const airMasses = [1, 10, 100, 1000, 10000, 100000];
 const roomAirGramsPerLitre = 1.2;
 const earthGravity = 9.81;
+const gravityByPlace = { Earth: earthGravity, Moon: 1.62 };
+const footballPumps = 4;
+const gramsPerPump = 3;
+const fullFootballAirMass = footballPumps * gramsPerPump;
 const formatMass = new Intl.NumberFormat("en", { maximumFractionDigits: 1 });
 const formatWeight = new Intl.NumberFormat("en", { maximumSignificantDigits: 3 });
 const formatVolume = new Intl.NumberFormat("en", { maximumSignificantDigits: 2 });
@@ -55,7 +59,7 @@ const styles = `
   }
   .air-questions:focus { outline: none; }
   .air-questions li { display: grid; }
-  .air-questions span, .air-questions button {
+  .air-questions button {
     display: grid; place-items: center; padding: 14px 12px; text-align: center;
     border: 1px solid #c1edff; border-radius: 24px; background: #092b43f2;
     color: #f2fdff; font-size: clamp(1rem, 2.4vw, 1.3rem); font-weight: 750;
@@ -139,6 +143,29 @@ const styles = `
   .air-mass-table tbody th { font-weight: 750; }
   .air-mass-table td { font-variant-numeric: tabular-nums; }
   .mass-experiment { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: center; }
+  .gravity-demo .mass-controls button[aria-pressed="true"] {
+    background: #facc15; border-color: #fef08a; color: #172531;
+  }
+  .gravity-experiment { align-items: stretch; }
+  .gravity-ball-stage {
+    display: grid; grid-template-columns: auto 30px; grid-template-rows: auto auto;
+    align-content: center; justify-content: center; align-items: center; justify-items: center;
+    column-gap: 8px; row-gap: 0;
+  }
+  .gravity-ball-stage .football { transform: none; }
+  .gravity-pull-area { height: 74px; display: grid; align-items: start; justify-items: center; }
+  .gravity-arrow {
+    --gravity-pull: 1;
+    display: block; position: relative; width: 7px; height: max(20px, calc(72px * var(--gravity-pull)));
+    border-radius: 8px; background: #fde047; transition: height 230ms ease-out;
+  }
+  .gravity-arrow::after {
+    position: absolute; bottom: -3px; left: 50%; translate: -50%; content: "";
+    border-left: 10px solid transparent; border-right: 10px solid transparent; border-top: 11px solid #fde047;
+  }
+  .gravity-pull-label { grid-column: 1 / -1; padding-bottom: 6px; color: #c6e6f5; }
+  .gravity-calculation { display: grid; gap: 3px; border-left: 3px solid #facc15; padding: 5px 9px; }
+  .gravity-calculation output { color: #e2f6ff; font-variant-numeric: tabular-nums; }
   .ball-stage {
     display: grid; justify-items: center; align-content: center; gap: 4px;
     min-height: 158px; border-radius: 14px; background: #123c53;
@@ -213,12 +240,15 @@ const styles = `
   }
   @media (max-width: 600px) {
     .scene { min-height: 440px; padding: 12px; }
-    .air-questions { grid-template-columns: 1fr; width: min(calc(100% - 24px), 320px); }
+    .air-questions { width: min(calc(100% - 24px), 360px); }
     .mass-experiment { gap: 8px; }
     .ball-stage { min-height: 130px; }
     .ball-area { width: 98px; height: 98px; }
     .air-bottle-experiment { gap: 8px; }
+    .gravity-ball-stage { grid-template-columns: minmax(0, 1fr) 22px; }
+    .gravity-ball-stage .ball-area { width: min(100%, 98px); }
     .football { width: 82px; }
+    .gravity-ball-stage .football { width: min(82px, 100%); }
     .gas-bubbles {
       --group-width: min(100cqw, 300px);
       --bubble-size: calc((var(--group-width) - var(--bubble-gap)) / 2);
@@ -227,7 +257,7 @@ const styles = `
     .gas-bubble:nth-child(even) { margin-top: 0; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .football, .air-bottle { transition: none; }
+    .football, .air-bottle, .gravity-arrow { transition: none; }
     .air, .cascade, .gas-bubbles[data-burst]:not([data-oxygen-focused]) .gas-bubble { animation: none; }
   }
 `;
@@ -257,8 +287,8 @@ class AtmosphereModule extends HTMLElement {
         <button class="air" id="air" type="button" aria-label="Split AIR into its gases">AIR</button>
         <div class="scene-hint">Tap the floating AIR bubble to explore</div>
         <ul class="air-questions" id="air-questions" role="list" aria-label="Questions about air" tabindex="-1" hidden>
-          <li><span>Does air have weight?</span></li>
           <li><button id="open-mass" type="button">Does air have mass?</button></li>
+          <li><button id="open-gravity" type="button">Does air have weight?</button></li>
         </ul>
         <section class="mass-demo" id="mass-demo" aria-labelledby="mass-title" hidden>
           <header>
@@ -322,6 +352,33 @@ class AtmosphereModule extends HTMLElement {
             <button class="mass-primary" id="bottle-back-to-questions" type="button">Back to questions</button>
           </div>
         </section>
+        <section class="mass-demo gravity-demo" id="gravity-demo" aria-labelledby="gravity-title" hidden>
+          <header>
+            <h3 id="gravity-title" tabindex="-1">Does air have weight?</h3>
+            <button id="gravity-back-to-questions" type="button">Back to questions</button>
+          </header>
+          <p>Would the air inside the same football weigh the same on the Moon?</p>
+          <div class="mass-controls" role="group" aria-label="Choose Earth or Moon">
+            <button id="gravity-earth" type="button" aria-pressed="true">Earth</button>
+            <button id="gravity-moon" type="button" aria-pressed="false">Moon</button>
+          </div>
+          <div class="mass-experiment gravity-experiment">
+            <div class="ball-stage gravity-ball-stage">
+              <div class="ball-area" aria-hidden="true"><div class="football"></div></div>
+              <div class="gravity-pull-area" aria-hidden="true"><span class="gravity-arrow" id="gravity-arrow"></span></div>
+              <small class="gravity-pull-label">Gravity pulls down</small>
+            </div>
+            <dl class="mass-readout" aria-live="polite" aria-atomic="true">
+              <div><dt>Mass of the air inside</dt><dd>${fullFootballAirMass} g</dd></div>
+              <div><dt id="gravity-weight-label">Weight of the air on Earth</dt><dd id="gravity-weight">0.12 N</dd></div>
+            </dl>
+          </div>
+          <div class="gravity-calculation">
+            <strong>Weight = mass × gravity <span aria-hidden="true">(W = m × g)</span></strong>
+            <output id="gravity-calculation"></output>
+          </div>
+          <p id="gravity-answer" hidden>The mass stays ${fullFootballAirMass} g. Gravity pulls less strongly on the Moon, so the same air weighs about one-sixth as much.</p>
+        </section>
         <ul class="gas-bubbles" role="list" aria-label="Approximate dry air composition" tabindex="-1" hidden>
           ${dryAir.map(({ name, symbol, percentage, color }) => `
             <li class="gas-bubble" style="--gas-color:${color}">
@@ -339,6 +396,7 @@ class AtmosphereModule extends HTMLElement {
     const questions = root.getElementById("air-questions");
     this.setupMassDemo(root, air, questions);
     this.setupBottle(root);
+    this.setupGravityDemo(root, air, questions);
     const gasBubbles = Array.from(bubbles.children);
     const oxygen = root.querySelector(".oxygen-button");
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -452,6 +510,51 @@ class AtmosphereModule extends HTMLElement {
     });
   }
 
+  setupGravityDemo(root, air, questions) {
+    const open = root.getElementById("open-gravity");
+    const demo = root.getElementById("gravity-demo");
+    const title = root.getElementById("gravity-title");
+    const back = root.getElementById("gravity-back-to-questions");
+    const earth = root.getElementById("gravity-earth");
+    const moon = root.getElementById("gravity-moon");
+    const arrow = root.getElementById("gravity-arrow");
+    const weightLabel = root.getElementById("gravity-weight-label");
+    const weight = root.getElementById("gravity-weight");
+    const calculation = root.getElementById("gravity-calculation");
+    const answer = root.getElementById("gravity-answer");
+    const kilograms = fullFootballAirMass / 1000;
+
+    function showWeight(place) {
+      const gravity = gravityByPlace[place];
+      const onEarth = place === "Earth";
+      const newtons = `${(kilograms * gravity).toFixed(2)} N`;
+      earth.setAttribute("aria-pressed", String(onEarth));
+      moon.setAttribute("aria-pressed", String(!onEarth));
+      arrow.style.setProperty("--gravity-pull", gravity / earthGravity);
+      weightLabel.textContent = `Weight of the air on ${place}`;
+      weight.textContent = newtons;
+      calculation.textContent = `${kilograms} kg × ${gravity} m/s² ≈ ${newtons}`;
+      if (!onEarth) answer.hidden = false;
+    }
+
+    open.addEventListener("click", () => {
+      air.hidden = true;
+      questions.hidden = true;
+      answer.hidden = true;
+      showWeight("Earth");
+      demo.hidden = false;
+      title.focus({ preventScroll: true });
+    });
+    back.addEventListener("click", () => {
+      demo.hidden = true;
+      air.hidden = false;
+      questions.hidden = false;
+      open.focus({ preventScroll: true });
+    });
+    earth.addEventListener("click", () => showWeight("Earth"));
+    moon.addEventListener("click", () => showWeight("Moon"));
+  }
+
   setupBottle(root) {
     const slider = root.getElementById("air-litres");
     const volume = root.getElementById("air-litres-value");
@@ -489,20 +592,19 @@ class AtmosphereModule extends HTMLElement {
     const ballState = root.getElementById("ball-state");
     const airMass = root.getElementById("air-mass");
     const footballMass = root.getElementById("football-mass");
-    const maxPumps = 4;
     let pumps = 0;
 
     function showPumpCount(count) {
       pumps = count;
-      const inflation = count / maxPumps;
-      const addedMass = count * 3;
+      const inflation = count / footballPumps;
+      const addedMass = count * gramsPerPump;
       ball.style.setProperty("--ball-x", .84 + .16 * inflation);
       ball.style.setProperty("--ball-y", .32 + .68 * inflation);
       ball.style.setProperty("--ball-tilt", `${-8 * (1 - inflation)}deg`);
-      ballState.textContent = count === 0 ? "Deflated" : count === maxPumps ? "Inflated" : "Inflating";
+      ballState.textContent = count === 0 ? "Deflated" : count === footballPumps ? "Inflated" : "Inflating";
       airMass.textContent = `${addedMass} g`;
       footballMass.textContent = addedMass ? `Shell mass + ${addedMass} g` : "Shell mass";
-      pump.disabled = count === maxPumps;
+      pump.disabled = count === footballPumps;
       deflate.disabled = count === 0;
     }
 
