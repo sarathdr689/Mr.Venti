@@ -7,6 +7,9 @@ const dryAir = [
 
 const airMasses = [1, 10, 100, 1000, 10000, 100000];
 const roomAirGramsPerLitre = 1.2;
+const earthGravity = 9.81;
+const formatMass = new Intl.NumberFormat("en", { maximumFractionDigits: 1 });
+const formatWeight = new Intl.NumberFormat("en", { maximumSignificantDigits: 3 });
 const formatVolume = new Intl.NumberFormat("en", { maximumSignificantDigits: 2 });
 
 const landscape = `<svg class="land" viewBox="0 0 900 450" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustrated clear sky, mountains, waterfall and river"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#269cd9"/><stop offset="1" stop-color="#e0faff"/></linearGradient><linearGradient id="rock" x2="0" y2="1"><stop stop-color="#758f9e"/><stop offset="1" stop-color="#355b64"/></linearGradient><linearGradient id="grass" x2="0" y2="1"><stop stop-color="#89c96a"/><stop offset="1" stop-color="#267a65"/></linearGradient><linearGradient id="water" x2="0" y2="1"><stop stop-color="#b5f7ff"/><stop offset="1" stop-color="#258eb4"/></linearGradient></defs><rect width="900" height="450" fill="url(#sky)"/><circle cx="755" cy="74" r="42" fill="#fff6b7"/><circle cx="755" cy="74" r="65" fill="#fff6b7" opacity=".15"/><g fill="#fff" opacity=".8"><path d="M20 87Q35 57 60 70Q76 40 103 66Q130 62 145 90Z"/><path d="M400 62Q420 35 445 52Q463 26 490 52Q521 48 530 65Z"/></g><path d="M0 270L158 86L286 241L410 55L588 259L728 100L900 260V450H0Z" fill="#81a8bf"/><path d="M0 302L136 180L251 320L410 95L565 260L683 139L900 300V450H0Z" fill="url(#rock)"/><path d="M348 166L410 95L478 178L438 158L410 170L391 150Z M642 189L683 139L735 199L691 184L672 196Z" fill="#f7fcff"/><path d="M0 313Q110 265 229 333T472 311Q625 277 900 320V450H0Z" fill="url(#grass)"/><path d="M616 230L773 230L803 365L600 362Z" fill="#54757a"/><path d="M665 230Q657 268 661 295T646 365H705Q715 317 704 285T718 230Z" fill="#c8faff"/><path class="cascade" d="M679 231Q666 268 678 298T663 363M700 232Q687 270 697 298T687 363" stroke="#fff" stroke-width="8" stroke-dasharray="24 15" fill="none"/><path d="M650 354Q752 341 785 389T900 430V450H451Q522 398 650 354Z" fill="url(#water)"/><g stroke="#e3ffff" opacity=".6" fill="none"><path d="M655 376q70 -12 101 3M595 407q130 -15 205 4M506 438q128 -17 260 2"/></g><g fill="#276b58"><path d="M29 392l25 -77 27 77zM96 382l19 -59 21 59zM836 370l24 -75 25 75z"/></g></svg>`;
@@ -82,6 +85,52 @@ const styles = `
   .mass-demo button:disabled { opacity: .55; cursor: default; }
   .mass-demo .mass-primary { background: #facc15; border-color: #fef08a; color: #172531; }
   .mass-navigation { display: flex; justify-content: flex-end; }
+  .air-bottle-experiment { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+  .bottle-stage {
+    display: grid; align-items: end; justify-items: center; min-height: 168px; padding: 10px;
+    background: radial-gradient(ellipse at 50% 100%, #2d6580, #123c53 66%); border-radius: 14px;
+  }
+  .air-bottle {
+    position: relative; width: 92px; height: 148px; transform: scale(var(--bottle-scale, .37));
+    transform-origin: center bottom; transition: transform 220ms ease-out;
+    filter: drop-shadow(0 6px 5px #061b2c80);
+  }
+  .bottle-cap, .bottle-neck, .bottle-body { position: absolute; left: 50%; translate: -50%; }
+  .bottle-cap {
+    top: 0; width: 33px; height: 15px; z-index: 2; border-radius: 5px 5px 2px 2px;
+    background: repeating-linear-gradient(90deg, #287e9e 0 2px, #69d3e5 2px 4px);
+    border: 2px solid #a1eaf4;
+  }
+  .bottle-neck {
+    top: 12px; width: 25px; height: 21px; z-index: 1; border: 2px solid #9eeaf8; border-bottom: 0;
+    background: linear-gradient(90deg, #beeef36b, #c7f9ff18 47%, #94def481);
+  }
+  .bottle-body {
+    bottom: 0; width: 100%; height: 121px; overflow: hidden;
+    border: 2px solid #9eeaf8; border-radius: 38px 38px 17px 17px / 25px 25px 16px 16px;
+    background:
+      linear-gradient(90deg, #d8faff77, #9ce9f622 20%, transparent 43%, #abf1ff16 76%, #9ce9f77a),
+      #8ee9fa28;
+    box-shadow: inset 0 -9px 0 #80d2e857, inset 0 5px 0 #e8fcff2b;
+  }
+  .bottle-body::before {
+    content: ""; position: absolute; inset: 30% 9% 15%;
+    background: repeating-linear-gradient(to bottom, transparent 0 17px, #c4f8ff76 17px 19px, #1e74985c 19px 21px);
+  }
+  .bottle-body::after {
+    content: ""; position: absolute; top: 20%; bottom: 9%; left: 12%; width: 6px;
+    background: #e2faff6e; border-radius: 50px;
+  }
+  .air-bottle-experiment .mass-readout { align-content: center; }
+  .volume-control {
+    display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center;
+    color: #f2fdff; font-weight: 650;
+  }
+  .volume-control output { color: #fde68a; font-variant-numeric: tabular-nums; }
+  .volume-control input { grid-column: 1 / -1; width: 100%; margin: 0; min-height: 32px; accent-color: #facc15; }
+  .volume-control input:focus-visible { outline: 3px solid #fde68a; outline-offset: 2px; border-radius: 5px; }
+  .air-mass-reference summary { width: fit-content; color: #c6e6f5; font-size: .9rem; cursor: pointer; }
+  .air-mass-reference[open] summary { margin-bottom: 8px; }
   .air-mass-table { width: 100%; border-collapse: collapse; text-align: left; }
   .air-mass-table th, .air-mass-table td { padding: 7px 12px; }
   .air-mass-table thead { background: #1c4b63; color: #e8f8ff; }
@@ -168,6 +217,7 @@ const styles = `
     .mass-experiment { gap: 8px; }
     .ball-stage { min-height: 130px; }
     .ball-area { width: 98px; height: 98px; }
+    .air-bottle-experiment { gap: 8px; }
     .football { width: 82px; }
     .gas-bubbles {
       --group-width: min(100cqw, 300px);
@@ -177,7 +227,7 @@ const styles = `
     .gas-bubble:nth-child(even) { margin-top: 0; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .football { transition: none; }
+    .football, .air-bottle { transition: none; }
     .air, .cascade, .gas-bubbles[data-burst]:not([data-oxygen-focused]) .gas-bubble { animation: none; }
   }
 `;
@@ -239,19 +289,35 @@ class AtmosphereModule extends HTMLElement {
             <h3 id="air-mass-title" tabindex="-1">Mass of air</h3>
             <button id="back-to-football" type="button">Back to football</button>
           </header>
-          <p>About 1.2 g of air fits in a 1-litre bottle at room temperature and sea-level pressure.</p>
-          <table class="air-mass-table">
-            <thead><tr><th scope="col">Mass of air</th><th scope="col">Space it fills (approx.)</th></tr></thead>
-            <tbody>
-              ${airMasses.map(grams => {
-                const useKilograms = grams >= 1000;
-                const mass = useKilograms ? `${grams / 1000} kg` : `${grams} g`;
-                const litres = grams / roomAirGramsPerLitre;
-                const volume = useKilograms ? `${formatVolume.format(litres / 1000)} m³` : `${formatVolume.format(litres)} L`;
-                return `<tr><th scope="row">${mass}</th><td>${volume}</td></tr>`;
-              }).join("")}
-            </tbody>
-          </table>
+          <div class="air-bottle-experiment">
+            <div class="bottle-stage" aria-hidden="true">
+              <div class="air-bottle" id="air-bottle"><span class="bottle-cap"></span><span class="bottle-neck"></span><span class="bottle-body"></span></div>
+            </div>
+            <dl class="mass-readout" aria-live="polite" aria-atomic="true">
+              <div><dt>Mass of the air</dt><dd id="bottle-air-mass">1.2 g</dd></div>
+              <div><dt>Weight on Earth</dt><dd id="bottle-air-weight">0.0118 N</dd></div>
+            </dl>
+          </div>
+          <label class="volume-control" for="air-litres">
+            Bottle volume <output id="air-litres-value" for="air-litres">1 L</output>
+            <input id="air-litres" type="range" min="1" max="20" step="0.5" value="1" aria-label="Bottle volume">
+          </label>
+          <p>At room temperature and sea-level pressure, each litre of air has a mass of about 1.2 g. The readings are for the air inside the bottle.</p>
+          <details class="air-mass-reference">
+            <summary>Compare other amounts of air</summary>
+            <table class="air-mass-table">
+              <thead><tr><th scope="col">Mass of air</th><th scope="col">Space it fills (approx.)</th></tr></thead>
+              <tbody>
+                ${airMasses.map(grams => {
+                  const useKilograms = grams >= 1000;
+                  const mass = useKilograms ? `${grams / 1000} kg` : `${grams} g`;
+                  const litres = grams / roomAirGramsPerLitre;
+                  const volume = useKilograms ? `${formatVolume.format(litres / 1000)} m³` : `${formatVolume.format(litres)} L`;
+                  return `<tr><th scope="row">${mass}</th><td>${volume}</td></tr>`;
+                }).join("")}
+              </tbody>
+            </table>
+          </details>
         </section>
         <ul class="gas-bubbles" role="list" aria-label="Approximate dry air composition" tabindex="-1" hidden>
           ${dryAir.map(({ name, symbol, percentage, color }) => `
@@ -269,6 +335,7 @@ class AtmosphereModule extends HTMLElement {
     const bubbles = root.querySelector(".gas-bubbles");
     const questions = root.getElementById("air-questions");
     this.setupMassDemo(root, air, questions);
+    this.setupBottle(root);
     const gasBubbles = Array.from(bubbles.children);
     const oxygen = root.querySelector(".oxygen-button");
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -380,6 +447,27 @@ class AtmosphereModule extends HTMLElement {
         easing: "ease-out",
       });
     });
+  }
+
+  setupBottle(root) {
+    const slider = root.getElementById("air-litres");
+    const volume = root.getElementById("air-litres-value");
+    const mass = root.getElementById("bottle-air-mass");
+    const weight = root.getElementById("bottle-air-weight");
+    const bottle = root.getElementById("air-bottle");
+
+    function showVolume() {
+      const litres = slider.valueAsNumber;
+      const grams = litres * roomAirGramsPerLitre;
+      volume.textContent = `${formatMass.format(litres)} L`;
+      mass.textContent = `${formatMass.format(grams)} g`;
+      weight.textContent = `${formatWeight.format(grams / 1000 * earthGravity)} N`;
+      slider.setAttribute("aria-valuetext", `${formatMass.format(litres)} ${litres === 1 ? "litre" : "litres"}`);
+      bottle.style.setProperty("--bottle-scale", Math.cbrt(litres / Number(slider.max)));
+    }
+
+    slider.addEventListener("input", showVolume);
+    showVolume();
   }
 
   setupMassDemo(root, air, questions) {
