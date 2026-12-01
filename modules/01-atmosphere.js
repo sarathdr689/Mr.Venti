@@ -318,6 +318,15 @@ class AtmosphereModule extends HTMLElement {
               </tbody>
             </table>
           </details>
+          <div class="mass-navigation">
+            <button class="mass-primary" id="see-air-weight" type="button">Does air have weight? →</button>
+          </div>
+        </section>
+        <section class="mass-demo" id="air-weight-question" aria-labelledby="air-weight-title" hidden>
+          <header>
+            <h3 id="air-weight-title" tabindex="-1">Does air have weight?</h3>
+            <button id="back-to-bottle" type="button">Back to bottle</button>
+          </header>
         </section>
         <ul class="gas-bubbles" role="list" aria-label="Approximate dry air composition" tabindex="-1" hidden>
           ${dryAir.map(({ name, symbol, percentage, color }) => `
@@ -468,6 +477,23 @@ class AtmosphereModule extends HTMLElement {
 
     slider.addEventListener("input", showVolume);
     showVolume();
+
+    const bottlePanel = root.getElementById("air-mass-examples");
+    const next = root.getElementById("see-air-weight");
+    const weightPanel = root.getElementById("air-weight-question");
+    const weightTitle = root.getElementById("air-weight-title");
+    const back = root.getElementById("back-to-bottle");
+
+    next.addEventListener("click", () => {
+      bottlePanel.hidden = true;
+      weightPanel.hidden = false;
+      weightTitle.focus({ preventScroll: true });
+    });
+    back.addEventListener("click", () => {
+      weightPanel.hidden = true;
+      bottlePanel.hidden = false;
+      next.focus({ preventScroll: true });
+    });
   }
 
   setupMassDemo(root, air, questions) {
