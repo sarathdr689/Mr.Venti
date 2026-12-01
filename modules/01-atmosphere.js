@@ -319,14 +319,8 @@ class AtmosphereModule extends HTMLElement {
             </table>
           </details>
           <div class="mass-navigation">
-            <button class="mass-primary" id="see-air-weight" type="button">Does air have weight? →</button>
+            <button class="mass-primary" id="bottle-back-to-questions" type="button">Back to questions</button>
           </div>
-        </section>
-        <section class="mass-demo" id="air-weight-question" aria-labelledby="air-weight-title" hidden>
-          <header>
-            <h3 id="air-weight-title" tabindex="-1">Does air have weight?</h3>
-            <button id="back-to-bottle" type="button">Back to bottle</button>
-          </header>
         </section>
         <ul class="gas-bubbles" role="list" aria-label="Approximate dry air composition" tabindex="-1" hidden>
           ${dryAir.map(({ name, symbol, percentage, color }) => `
@@ -477,23 +471,6 @@ class AtmosphereModule extends HTMLElement {
 
     slider.addEventListener("input", showVolume);
     showVolume();
-
-    const bottlePanel = root.getElementById("air-mass-examples");
-    const next = root.getElementById("see-air-weight");
-    const weightPanel = root.getElementById("air-weight-question");
-    const weightTitle = root.getElementById("air-weight-title");
-    const back = root.getElementById("back-to-bottle");
-
-    next.addEventListener("click", () => {
-      bottlePanel.hidden = true;
-      weightPanel.hidden = false;
-      weightTitle.focus({ preventScroll: true });
-    });
-    back.addEventListener("click", () => {
-      weightPanel.hidden = true;
-      bottlePanel.hidden = false;
-      next.focus({ preventScroll: true });
-    });
   }
 
   setupMassDemo(root, air, questions) {
@@ -505,6 +482,7 @@ class AtmosphereModule extends HTMLElement {
     const examples = root.getElementById("air-mass-examples");
     const examplesTitle = root.getElementById("air-mass-title");
     const backToFootball = root.getElementById("back-to-football");
+    const bottleBackToQuestions = root.getElementById("bottle-back-to-questions");
     const pump = root.getElementById("pump-air");
     const deflate = root.getElementById("deflate");
     const ball = demo.querySelector(".football");
@@ -535,12 +513,15 @@ class AtmosphereModule extends HTMLElement {
       demo.hidden = false;
       title.focus({ preventScroll: true });
     });
-    back.addEventListener("click", () => {
-      demo.hidden = true;
+    function showQuestions(fromPanel) {
+      fromPanel.hidden = true;
       air.hidden = false;
       questions.hidden = false;
       open.focus({ preventScroll: true });
-    });
+    }
+
+    back.addEventListener("click", () => showQuestions(demo));
+    bottleBackToQuestions.addEventListener("click", () => showQuestions(examples));
     next.addEventListener("click", () => {
       demo.hidden = true;
       examples.hidden = false;
