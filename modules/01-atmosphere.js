@@ -178,6 +178,29 @@ const styles = `
     display: block; width: 100%; height: clamp(120px, 26vh, 193px); border-radius: 6px 6px 14px 14px;
     outline: 1px solid #a9e8f95c;
   }
+  .jar-impact-molecule, .jar-hit-patch {
+    position: absolute; translate: -50% -50%; pointer-events: none;
+  }
+  .jar-impact-molecule {
+    top: 34%; left: 20%; z-index: 1; width: 13px; height: 13px; border-radius: 50%;
+    background: radial-gradient(circle at 33% 30%, #fff7ba, #facc15 68%);
+    box-shadow: 0 0 12px #fde047b3; border: 1px solid #fff4a2;
+  }
+  .jar-hit-patch {
+    top: 50%; left: calc(100% - 7px); z-index: 2; width: 12px; height: 46px;
+    display: grid; place-items: center; border: 2px solid #fde047; border-radius: 7px;
+    background: #facc1580; box-shadow: 0 0 9px #facc1580;
+  }
+  .pressure-jar[data-impact="zoomed"] .jar-hit-patch {
+    left: 50%; width: min(calc(100% - 22px), 360px); height: min(calc(100% - 16px), 155px);
+    overflow: hidden; border-radius: 14px; background: #0d2b41; box-shadow: 0 8px 24px #071722a3;
+  }
+  .jar-hit-formula {
+    display: grid; justify-items: center; align-content: center; gap: 7px; padding: 8px;
+    text-align: center; color: #effaff; line-height: 1.2;
+  }
+  .jar-hit-formula strong { color: #fde047; font-size: clamp(1.5rem, 4vw, 2.4rem); }
+  .jar-hit-formula span { color: #d8eef7; font-size: clamp(.8rem, 2.4vw, 1rem); }
   .jar-depth { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 16px; }
   .jar-depth strong { color: #fde047; }
   .gravity-demo .mass-controls button[aria-pressed="true"] {
@@ -531,12 +554,24 @@ class AtmosphereModule extends HTMLElement {
         <section class="mass-demo" id="pressure-jar-demo" aria-labelledby="pressure-jar-title" hidden>
           <header>
             <h3 id="pressure-jar-title" tabindex="-1">Air molecules in a jar</h3>
-            <button id="pressure-back-to-questions" type="button">Back to questions</button>
+            <div class="mass-controls">
+              <button id="replay-jar-impact" type="button">Replay impact</button>
+              <button id="pressure-back-to-questions" type="button">Back to questions</button>
+            </div>
           </header>
           <figure class="pressure-jar-figure" aria-label="Molecules bounce off the jar. Arrows show pressure pushing outward in every direction.">
             <span class="jar-pressure-up" aria-hidden="true">↑</span>
             <span class="jar-pressure-left" aria-hidden="true">←</span>
-            <div class="pressure-jar"><canvas id="jar-particles" aria-hidden="true"></canvas></div>
+            <div class="pressure-jar" id="pressure-jar">
+              <canvas id="jar-particles" aria-hidden="true"></canvas>
+              <span class="jar-impact-molecule" id="jar-impact-molecule" aria-hidden="true" hidden></span>
+              <div class="jar-hit-patch" id="jar-hit-patch">
+                <div class="jar-hit-formula" id="jar-hit-formula" role="status" hidden>
+                  <strong aria-label="P equals F divided by A">P = F ÷ A</strong>
+                  <span>Pressure = average force on the patch ÷ area of the patch</span>
+                </div>
+              </div>
+            </div>
             <span class="jar-pressure-right" aria-hidden="true">→</span>
             <span class="jar-pressure-down" aria-hidden="true">↓</span>
           </figure>
@@ -713,7 +748,9 @@ class AtmosphereModule extends HTMLElement {
     const jarPanel = root.getElementById("pressure-jar-demo");
     const jarTitle = root.getElementById("pressure-jar-title");
     const jar = root.getElementById("jar-particles");
+    const replay = root.getElementById("replay-jar-impact");
     const back = root.getElementById("pressure-back-to-questions");
+    const { playImpact, stopImpact } = this.setupJarImpact(root);
 
     nextQuestion.addEventListener("click", () => {
       questions.hidden = true;
@@ -740,9 +777,15 @@ class AtmosphereModule extends HTMLElement {
       openAir.hidden = true;
       nextJar.hidden = true;
       jarPanel.hidden = false;
-      this.stopPressureParticles = animatePressureParticles(jar, 28);
+      const stopJarParticles = animatePressureParticles(jar, 28);
+      this.stopPressureParticles = () => {
+        stopJarParticles?.();
+        stopImpact();
+      };
       jarTitle.focus({ preventScroll: true });
+      playImpact();
     });
+    replay.addEventListener("click", playImpact);
     back.addEventListener("click", () => {
       this.stopPressureParticles?.();
       jarPanel.hidden = true;
@@ -751,6 +794,68 @@ class AtmosphereModule extends HTMLElement {
       questions.hidden = false;
       nextQuestion.focus({ preventScroll: true });
     });
+  }
+
+  setupJarImpact(root) {
+    const jar = root.getElementById("pressure-jar");
+    const molecule = root.getElementById("jar-impact-molecule");
+    const patch = root.getElementById("jar-hit-patch");
+    const formula = root.getElementById("jar-hit-formula");
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    let activeAnimation;
+
+    function stopImpact() {
+      const previous = activeAnimation;
+      activeAnimation = undefined;
+      previous?.cancel();
+      molecule.hidden = true;
+      formula.hidden = true;
+      delete jar.dataset.impact;
+    }
+
+    function waitForImpactStep(animation) {
+      activeAnimation = animation;
+      return animation.finished.then(() => activeAnimation === animation, () => false);
+    }
+
+    async function playImpact() {
+      stopImpact();
+      if (motion.matches) {
+        jar.dataset.impact = "zoomed";
+        formula.hidden = false;
+        return;
+      }
+
+      molecule.hidden = false;
+      const flight = molecule.animate([
+        { left: "20%", top: "34%" },
+        { left: "calc(100% - 18px)", top: "50%" },
+      ], { delay: 500, duration: 950, easing: "linear", fill: "both" });
+      if (!await waitForImpactStep(flight)) return;
+
+      molecule.hidden = true;
+      flight.cancel();
+      const flash = patch.animate([
+        { background: "#fde047", boxShadow: "0 0 24px 10px #fde047a6" },
+        { background: "#facc1580", boxShadow: "0 0 9px #facc1580" },
+      ], { duration: 200, easing: "ease-out" });
+      if (!await waitForImpactStep(flash)) return;
+
+      const before = patch.getBoundingClientRect();
+      jar.dataset.impact = "zoomed";
+      const after = patch.getBoundingClientRect();
+      const { x, y } = centerOffset(before, after);
+      const zoom = patch.animate([
+        { transform: `translate(${x}px, ${y}px) scale(${before.width / after.width}, ${before.height / after.height})` },
+        { transform: "none" },
+      ], { duration: 560, easing: "cubic-bezier(.2,.75,.25,1)" });
+      if (!await waitForImpactStep(zoom)) return;
+
+      formula.hidden = false;
+      activeAnimation = formula.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 170 });
+    }
+
+    return { playImpact, stopImpact };
   }
 
   setupGravityDemo(root, air, questions, complete) {
