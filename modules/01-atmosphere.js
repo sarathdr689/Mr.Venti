@@ -52,10 +52,17 @@ const styles = `
     position: absolute; bottom: 14px; left: 14px; max-width: calc(100% - 28px);
     border-radius: 10px; padding: 8px 12px; background: #092b43d9; color: white; font-weight: 600;
   }
-  .air-questions-panel {
-    position: absolute; top: 60%; left: 50%; translate: -50%;
-    width: min(calc(100% - 24px), 600px); display: grid; gap: 12px;
+  .scene:has(> .air-questions-panel:not([hidden]), > .mass-demo:not([hidden]), > .pressure-canvas:not([hidden])) {
+    position: fixed; inset: 0; z-index: 30; width: 100%; height: 100%;
+    min-height: 0; border: 0; border-radius: 0; padding: 0;
   }
+  .air-questions-panel {
+    position: absolute; inset: 0; display: grid; place-content: center; justify-items: center;
+    padding: 16px 16px 86px; pointer-events: none;
+  }
+  .air-questions-panel > * { pointer-events: auto; }
+  .air-questions-panel .air-questions, .air-questions-panel .pressure-question { margin-top: min(28vh, 220px); }
+  .air-questions { width: min(calc(100vw - 32px), 620px); }
   .air-questions-panel:focus { outline: none; }
   .air-questions {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
@@ -75,24 +82,34 @@ const styles = `
     outline: 3px solid #fde68a; outline-offset: 2px;
   }
   .mass-demo {
-    position: absolute; top: 50%; left: 50%; translate: -50% -50%;
-    width: min(calc(100% - 24px), 610px); max-height: calc(100% - 24px); overflow: auto;
-    display: grid; gap: 12px; padding: clamp(12px, 2vw, 20px); color: #f2fdff;
-    background: #092b43ee; border: 1px solid #c1edff; border-radius: 20px;
-    box-shadow: 0 14px 30px #0b263960;
+    position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column;
+    align-items: center; gap: 14px; overflow: auto; overscroll-behavior: contain;
+    padding: clamp(16px, 3vw, 34px); color: #f2fdff;
+    background: linear-gradient(90deg, #071b2bdf, #071b2bb8 50%, #071b2bdf);
   }
+  .mass-demo > * { width: min(100%, 800px); flex-shrink: 0; }
+  .lesson-navigation { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px; }
+  .mass-demo > .lesson-navigation {
+    position: sticky; bottom: 0; margin-top: auto; padding: 10px 0 0;
+    background: #0a2131ed; border-top: 1px solid #8dc7db70;
+  }
+  .air-questions-panel > .lesson-navigation, .scene > .lesson-navigation {
+    position: absolute; bottom: clamp(12px, 3vh, 28px); left: max(16px, calc((100vw - 800px) / 2));
+    right: max(16px, calc((100vw - 800px) / 2)); padding: 8px;
+    background: #092b43df; border: 1px solid #9bd4e777; border-radius: 14px;
+  }
+  .lesson-navigation > :last-child { margin-left: auto; }
   .mass-demo header, .mass-controls { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; }
   .mass-demo header { justify-content: space-between; }
   .mass-demo h3, .mass-demo p, .mass-demo dl, .mass-demo dd { margin: 0; }
-  .mass-demo h3 { font-size: clamp(1.1rem, 2.7vw, 1.55rem); line-height: 1.25; }
+  .mass-demo h3 { font-size: clamp(1.3rem, 3vw, 1.95rem); line-height: 1.25; }
   .mass-demo h3:focus { outline: none; }
   .mass-demo button {
     min-height: 44px; padding: 7px 12px; border: 1px solid #8cbacf; border-radius: 10px;
     background: #163b53; color: inherit; font: inherit; font-weight: 650; cursor: pointer;
   }
-  .mass-demo button:disabled { opacity: .55; cursor: default; }
+  .mass-demo button:disabled, .scene-next:disabled { opacity: .55; cursor: default; }
   .mass-demo .mass-primary { background: #facc15; border-color: #fef08a; color: #172531; }
-  .mass-navigation { display: flex; justify-content: flex-end; }
   .air-bottle-experiment { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
   .bottle-stage {
     display: grid; align-items: end; justify-items: center; min-height: 168px; padding: 10px;
@@ -153,7 +170,6 @@ const styles = `
   }
   .scene-next { justify-self: end; }
   .pressure-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  .pressure-next { position: absolute; bottom: 16px; right: 16px; }
   .pressure-jar-figure {
     margin: 0; padding: 6px 0 2px; display: grid;
     grid-template-columns: 27px minmax(0, 1fr) 27px; grid-template-rows: auto 1fr auto;
@@ -203,6 +219,71 @@ const styles = `
   .jar-hit-formula span { color: #d8eef7; font-size: clamp(.8rem, 2.4vw, 1rem); }
   .jar-depth { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 16px; }
   .jar-depth strong { color: #fde047; }
+  .mercury-demo { --mercury-silver: #d4e5f3; }
+  .mercury-experiment { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1fr); gap: 14px; align-items: stretch; }
+  .mercury-illustration { margin: 0; display: grid; gap: 4px; padding: 12px; border-radius: 18px; background: #123c53ee; }
+  .mercury-illustration figcaption { text-align: center; color: #d9f4ff; font-size: .85rem; }
+  .mercury-instrument { position: relative; height: clamp(235px, 43vh, 345px); overflow: hidden; }
+  .mercury-tube {
+    position: absolute; top: 0; bottom: 0; left: 45%; translate: -50%; width: min(34%, 102px);
+    border: 2px solid #adf2ff; border-radius: 16px 16px 3px 3px;
+    background: linear-gradient(90deg, #80c7df40, #0a2c42 30%, #173f57 70%, #8fd8ec38);
+  }
+  .mercury-liquid {
+    position: absolute; left: 0; right: 0; top: 21%; height: 51%;
+    background: linear-gradient(90deg, #71899e, var(--mercury-silver) 43%, #f1f6fc 54%, #8da2b6 88%);
+    border-top: 2px solid #f2f6fb; border-radius: 5px 5px 0 0;
+  }
+  .mercury-platform {
+    position: absolute; left: -5px; right: -5px; top: 72%; height: 10px; margin-top: -3px;
+    border: 1px solid #fff3a6; border-radius: 4px; background: #facc15; box-shadow: 0 0 9px #facc15a6;
+  }
+  .mercury-scale {
+    position: absolute; top: 21%; bottom: 28%; left: calc(45% + min(17%, 51px) + 8px);
+    width: clamp(8px, 3vw, 22px); border-right: 1px solid #add8eb;
+    background: repeating-linear-gradient(to bottom, #add8eb 0 1px, transparent 1px 12.5%);
+  }
+  .mercury-scale span {
+    position: absolute; top: 0; left: calc(100% + 5px); color: #fef08a;
+    white-space: nowrap; line-height: 1; font-size: clamp(.65rem, 2vw, .9rem); font-weight: 750;
+  }
+  .mercury-tube-label {
+    position: absolute; left: 3px; right: 3px; top: 4%; text-align: center;
+    color: #d2eef9; font-size: .69rem;
+  }
+  .mercury-air-dots { position: absolute; inset: 72% 0 0; overflow: hidden; }
+  .mercury-air-dots i {
+    position: absolute; left: var(--dot-x); top: var(--dot-y); width: 5px; height: 5px;
+    border-radius: 50%; background: #a8edff; box-shadow: 0 0 5px #8ee8ffad;
+    animation: mercury-collision 560ms var(--dot-delay) ease-in-out infinite alternate;
+  }
+  @keyframes mercury-collision { to { top: 0; transform: translateX(5px); } }
+  .mercury-reading {
+    display: grid; align-content: center; gap: 12px; padding: 16px; border: 1px solid #87c3d973;
+    border-radius: 18px; background: #0c2a40ed;
+  }
+  .mercury-reading h4, .mercury-reading p { margin: 0; }
+  .mercury-reading .mass-readout { padding: 8px; }
+  .mercury-reading .mass-readout dd { font-size: clamp(.96rem, 3vw, 1.5rem); }
+  .balance-icon { width: 78px; height: 33px; position: relative; margin: 2px auto 0; }
+  .balance-icon::before, .balance-icon::after { content: ""; position: absolute; }
+  .balance-icon::before { inset: 4px 0 auto; height: 5px; border-radius: 4px; background: #facc15; }
+  .balance-icon::after {
+    bottom: 0; left: 50%; translate: -50%; border-left: 12px solid transparent;
+    border-right: 12px solid transparent; border-bottom: 20px solid #facc15;
+  }
+  .balance-icon span {
+    position: absolute; top: 6px; height: 18px; width: 19px;
+    border: 2px solid #ffe880; border-top: 0; border-radius: 0 0 12px 12px;
+  }
+  .balance-icon span:first-child { left: 2px; }
+  .balance-icon span:last-child { right: 2px; }
+  @media (max-width: 440px) {
+    .mercury-experiment { grid-template-columns: 1fr; }
+    .mercury-instrument { height: 235px; }
+    .mercury-scale span { font-size: .8rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { .mercury-air-dots i { animation: none; } }
   .gravity-demo .mass-controls button[aria-pressed="true"] {
     background: #facc15; border-color: #fef08a; color: #172531;
   }
@@ -298,7 +379,6 @@ const styles = `
   }
   @media (max-width: 600px) {
     .scene { min-height: 440px; padding: 12px; }
-    .air-questions-panel { width: min(calc(100% - 24px), 360px); }
     .mass-experiment { gap: 8px; }
     .ball-stage { min-height: 130px; }
     .ball-area { width: 98px; height: 98px; }
@@ -455,17 +535,26 @@ class AtmosphereModule extends HTMLElement {
             <li><button id="open-mass" type="button">Does air have mass?</button></li>
             <li><button id="open-gravity" type="button">Does air have weight?</button></li>
           </ul>
-          <button class="scene-next" id="next-to-pressure" type="button" hidden>Next →</button>
+          <nav class="lesson-navigation" aria-label="Question navigation">
+            <button class="scene-next" id="questions-previous" type="button">← Previous</button>
+            <button class="scene-next" id="next-to-pressure" type="button" hidden>Next →</button>
+          </nav>
         </div>
         <div class="air-questions-panel" id="pressure-question-panel" hidden>
           <button class="pressure-question" id="pressure-question" type="button">Does air exert pressure?</button>
+          <nav class="lesson-navigation" aria-label="Pressure question navigation">
+            <button class="scene-next" id="pressure-question-previous" type="button">← Previous</button>
+            <button class="scene-next" id="pressure-question-next" type="button">Next →</button>
+          </nav>
         </div>
         <canvas class="pressure-canvas" id="open-air-particles" role="img" aria-label="Many air molecules move in different directions" hidden></canvas>
-        <button class="scene-next pressure-next" id="next-to-jar" type="button" hidden>Next →</button>
+        <nav class="lesson-navigation" id="open-air-navigation" aria-label="Moving molecule navigation" hidden>
+          <button class="scene-next" id="open-air-previous" type="button">← Previous</button>
+          <button class="scene-next" id="next-to-jar" type="button">Next →</button>
+        </nav>
         <section class="mass-demo" id="mass-demo" aria-labelledby="mass-title" hidden>
           <header>
             <h3 id="mass-title" tabindex="-1">Does air have mass?</h3>
-            <button id="back-to-questions" type="button">Back to questions</button>
           </header>
           <div class="mass-experiment">
             <div class="ball-stage">
@@ -482,14 +571,14 @@ class AtmosphereModule extends HTMLElement {
             <button id="deflate" type="button" disabled>Deflate</button>
           </div>
           <p>The shell already has mass. As you pump air in, the ball gets bigger and gains mass. The amounts shown are examples.</p>
-          <div class="mass-navigation">
+          <nav class="lesson-navigation" aria-label="Football navigation">
+            <button id="back-to-questions" type="button">← Previous</button>
             <button class="mass-primary" id="see-air-masses" type="button">Next →</button>
-          </div>
+          </nav>
         </section>
         <section class="mass-demo" id="air-mass-examples" aria-labelledby="air-mass-title" hidden>
           <header>
             <h3 id="air-mass-title" tabindex="-1">Mass of air</h3>
-            <button id="back-to-football" type="button">Back to football</button>
           </header>
           <div class="air-bottle-experiment">
             <div class="bottle-stage" aria-hidden="true">
@@ -520,14 +609,14 @@ class AtmosphereModule extends HTMLElement {
               </tbody>
             </table>
           </details>
-          <div class="mass-navigation">
-            <button class="mass-primary" id="bottle-back-to-questions" type="button">Back to questions</button>
-          </div>
+          <nav class="lesson-navigation" aria-label="Bottle navigation">
+            <button id="back-to-football" type="button">← Previous</button>
+            <button class="mass-primary" id="bottle-back-to-questions" type="button">Next → Back to questions</button>
+          </nav>
         </section>
         <section class="mass-demo gravity-demo" id="gravity-demo" aria-labelledby="gravity-title" hidden>
           <header>
             <h3 id="gravity-title" tabindex="-1">Does air have weight?</h3>
-            <button id="gravity-back-to-questions" type="button">Back to questions</button>
           </header>
           <p>Would the air inside the same football weigh the same on the Moon?</p>
           <div class="mass-controls" role="group" aria-label="Choose Earth or Moon">
@@ -550,13 +639,16 @@ class AtmosphereModule extends HTMLElement {
             <output id="gravity-calculation"></output>
           </div>
           <p id="gravity-answer" hidden>The mass stays ${fullFootballAirMass} g. Gravity pulls less strongly on the Moon, so the same air weighs about one-sixth as much.</p>
+          <nav class="lesson-navigation" aria-label="Weight navigation">
+            <button id="gravity-back-to-questions" type="button">← Previous</button>
+            <button class="mass-primary" id="gravity-next" type="button" disabled>Next → Back to questions</button>
+          </nav>
         </section>
         <section class="mass-demo" id="pressure-jar-demo" aria-labelledby="pressure-jar-title" hidden>
           <header>
             <h3 id="pressure-jar-title" tabindex="-1">Air molecules in a jar</h3>
             <div class="mass-controls">
               <button id="replay-jar-impact" type="button">Replay impact</button>
-              <button id="pressure-back-to-questions" type="button">Back to questions</button>
             </div>
           </header>
           <figure class="pressure-jar-figure" aria-label="Molecules bounce off the jar. Arrows show pressure pushing outward in every direction.">
@@ -569,6 +661,7 @@ class AtmosphereModule extends HTMLElement {
                 <div class="jar-hit-formula" id="jar-hit-formula" role="status" hidden>
                   <strong aria-label="P equals F divided by A">P = F ÷ A</strong>
                   <span>Pressure = average force on the patch ÷ area of the patch</span>
+                  <span>Patch area <b>1 m²</b></span>
                 </div>
               </div>
             </div>
@@ -577,6 +670,48 @@ class AtmosphereModule extends HTMLElement {
           </figure>
           <p class="jar-depth"><span><strong aria-hidden="true">⊙</strong> Toward you</span><span><strong aria-hidden="true">⊗</strong> Away from you</span></p>
           <p>Every time a molecule hits the jar, it gives the wall a tiny push. Together, those pushes create air pressure in every direction.</p>
+          <nav class="lesson-navigation" aria-label="Jar navigation">
+            <button id="jar-previous" type="button">← Previous</button>
+            <button class="mass-primary" id="many-molecule-hits" type="button" disabled>Next → Many molecule hits</button>
+          </nav>
+        </section>
+        <section class="mass-demo mercury-demo" id="mercury-demo" aria-labelledby="mercury-title" hidden>
+          <header>
+            <h3 id="mercury-title" tabindex="-1">Air pressure at standard sea level</h3>
+            <button id="replay-mercury" type="button">Replay balance</button>
+          </header>
+          <p>Many air molecules push up on the same <b>1 m² patch</b>. The patch becomes a sliding platform. Mercury in the tube pushes down.</p>
+          <div class="mercury-experiment">
+            <figure class="mercury-illustration" aria-label="Air molecules strike a sliding platform below a column of mercury with a vacuum above it.">
+              <figcaption>Mercury column pushes down ↓</figcaption>
+              <div class="mercury-instrument">
+                <div class="mercury-tube">
+                  <span class="mercury-tube-label">Vacuum</span>
+                  <div class="mercury-liquid" id="mercury-liquid"></div>
+                  <div class="mercury-platform" id="mercury-platform"></div>
+                  <div class="mercury-air-dots" id="mercury-air-dots" aria-hidden="true">
+                    ${Array.from({length: 15}, (_, i) => `<i style="--dot-x:${(i * 37 + 8) % 95}%;--dot-y:${(i * 13) % 74}%;--dot-delay:-${i * 57}ms"></i>`).join("")}
+                  </div>
+                </div>
+                <div class="mercury-scale" aria-hidden="true"><span id="mercury-level" hidden>760 mm</span></div>
+              </div>
+              <figcaption>↑ Air molecules push up</figcaption>
+            </figure>
+            <div class="mercury-reading" id="mercury-result" role="status" hidden>
+              <div class="balance-icon" aria-hidden="true"><span></span><span></span></div>
+              <h4>The pushes balance</h4>
+              <dl class="mass-readout">
+                <div><dt>Height of the mercury</dt><dd>760 mm</dd></div>
+                <div><dt>Force from air on the 1 m² patch</dt><dd>101,325 N</dd></div>
+                <div><dt>Pressure at standard sea level</dt><dd>760 mmHg ≈ 101,325 Pa</dd></div>
+              </dl>
+              <p>P = F ÷ A<br>101,325 N ÷ 1 m² = 101,325 Pa</p>
+            </div>
+          </div>
+          <nav class="lesson-navigation" aria-label="Mercury balance navigation">
+            <button id="mercury-previous" type="button">← Previous</button>
+            <button class="mass-primary" type="button" disabled>Next →</button>
+          </nav>
         </section>
         <ul class="gas-bubbles" role="list" aria-label="Approximate dry air composition" tabindex="-1" hidden>
           ${dryAir.map(({ name, symbol, percentage, color }) => `
@@ -635,6 +770,14 @@ class AtmosphereModule extends HTMLElement {
         questions.focus({ preventScroll: true });
         return;
       }
+      showGasBubbles(origin);
+    });
+    root.getElementById("questions-previous").addEventListener("click", () => {
+      questions.hidden = true;
+      showGasBubbles(air.getBoundingClientRect());
+    });
+
+    function showGasBubbles(origin) {
       air.hidden = true;
       hint.hidden = true;
       bubbles.hidden = false;
@@ -646,7 +789,7 @@ class AtmosphereModule extends HTMLElement {
       }
       bubbles.dataset.burst = "";
       bubbles.focus({ preventScroll: true });
-    });
+    }
 
     function resetAir() {
       bubbles.hidden = true;
@@ -743,39 +886,55 @@ class AtmosphereModule extends HTMLElement {
     const nextQuestion = root.getElementById("next-to-pressure");
     const questionPanel = root.getElementById("pressure-question-panel");
     const question = root.getElementById("pressure-question");
+    const questionPrevious = root.getElementById("pressure-question-previous");
+    const questionNext = root.getElementById("pressure-question-next");
     const openAir = root.getElementById("open-air-particles");
+    const openAirNavigation = root.getElementById("open-air-navigation");
+    const openAirPrevious = root.getElementById("open-air-previous");
     const nextJar = root.getElementById("next-to-jar");
     const jarPanel = root.getElementById("pressure-jar-demo");
     const jarTitle = root.getElementById("pressure-jar-title");
     const jar = root.getElementById("jar-particles");
     const replay = root.getElementById("replay-jar-impact");
-    const back = root.getElementById("pressure-back-to-questions");
-    const { playImpact, stopImpact } = this.setupJarImpact(root);
+    const jarPrevious = root.getElementById("jar-previous");
+    const mercuryNext = root.getElementById("many-molecule-hits");
+    const mercuryPanel = root.getElementById("mercury-demo");
+    const mercuryTitle = root.getElementById("mercury-title");
+    const mercuryPrevious = root.getElementById("mercury-previous");
+    const replayMercury = root.getElementById("replay-mercury");
+    const patch = root.getElementById("jar-hit-patch");
+    const { playImpact, stopImpact } = this.setupJarImpact(root, mercuryNext);
+    const { playBalance, stopBalance } = this.setupMercuryBalance(root);
 
-    nextQuestion.addEventListener("click", () => {
+    function showPressureQuestion() {
       questions.hidden = true;
+      air.hidden = false;
       air.setAttribute("aria-expanded", "false");
       questionPanel.hidden = false;
       question.focus({ preventScroll: true });
-    });
-    question.addEventListener("click", () => {
+    }
+
+    const showMovingAir = (fromBubble) => {
       const airBounds = air.getBoundingClientRect();
       air.hidden = true;
       questionPanel.hidden = true;
       openAir.hidden = false;
-      nextJar.hidden = false;
+      openAirNavigation.hidden = false;
+
       const canvasBounds = openAir.getBoundingClientRect();
-      const origin = {
+      const origin = fromBubble ? {
         x: (airBounds.left + airBounds.width / 2 - canvasBounds.left) / canvasBounds.width,
         y: (airBounds.top + airBounds.height / 2 - canvasBounds.top) / canvasBounds.height,
-      };
+      } : undefined;
       this.stopPressureParticles = animatePressureParticles(openAir, 44, origin);
       nextJar.focus({ preventScroll: true });
-    });
-    nextJar.addEventListener("click", () => {
+    };
+
+    const showJar = () => {
       this.stopPressureParticles?.();
       openAir.hidden = true;
-      nextJar.hidden = true;
+      openAirNavigation.hidden = true;
+      mercuryPanel.hidden = true;
       jarPanel.hidden = false;
       const stopJarParticles = animatePressureParticles(jar, 28);
       this.stopPressureParticles = () => {
@@ -784,19 +943,102 @@ class AtmosphereModule extends HTMLElement {
       };
       jarTitle.focus({ preventScroll: true });
       playImpact();
-    });
-    replay.addEventListener("click", playImpact);
-    back.addEventListener("click", () => {
-      this.stopPressureParticles?.();
-      jarPanel.hidden = true;
-      air.hidden = false;
-      air.setAttribute("aria-expanded", "true");
+    };
+
+    nextQuestion.addEventListener("click", showPressureQuestion);
+    questionPrevious.addEventListener("click", () => {
+      questionPanel.hidden = true;
       questions.hidden = false;
+      air.setAttribute("aria-expanded", "true");
       nextQuestion.focus({ preventScroll: true });
     });
+    question.addEventListener("click", () => showMovingAir(true));
+    questionNext.addEventListener("click", () => showMovingAir(true));
+    openAirPrevious.addEventListener("click", () => {
+      this.stopPressureParticles?.();
+      openAir.hidden = true;
+      openAirNavigation.hidden = true;
+      showPressureQuestion();
+    });
+    nextJar.addEventListener("click", showJar);
+    replay.addEventListener("click", playImpact);
+    jarPrevious.addEventListener("click", () => {
+      this.stopPressureParticles?.();
+      jarPanel.hidden = true;
+      showMovingAir(false);
+    });
+    mercuryNext.addEventListener("click", () => {
+      const patchBounds = patch.getBoundingClientRect();
+      this.stopPressureParticles?.();
+      jarPanel.hidden = true;
+      mercuryPanel.hidden = false;
+      this.stopPressureParticles = stopBalance;
+      mercuryTitle.focus({ preventScroll: true });
+      playBalance(patchBounds);
+    });
+    mercuryPrevious.addEventListener("click", showJar);
+    replayMercury.addEventListener("click", () => playBalance());
   }
 
-  setupJarImpact(root) {
+  setupMercuryBalance(root) {
+    const platform = root.getElementById("mercury-platform");
+    const mercury = root.getElementById("mercury-liquid");
+    const airDots = root.getElementById("mercury-air-dots");
+    const result = root.getElementById("mercury-result");
+    const level = root.getElementById("mercury-level");
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    let animations = [];
+    let attempt = 0;
+
+    function stopBalance() {
+      attempt++;
+      animations.forEach(animation => animation.cancel());
+      animations = [];
+    }
+
+    async function playBalance(origin) {
+      stopBalance();
+      const current = attempt;
+      result.hidden = level.hidden = true;
+      if (!motion.matches) {
+        let delay = 0;
+        if (origin) {
+          const bounds = platform.getBoundingClientRect();
+          const { x, y } = centerOffset(origin, bounds);
+          const morph = platform.animate([
+            { transform: `translate(${x}px, ${y}px) scale(${origin.width / bounds.width}, ${origin.height / bounds.height})`, background: "#0d2b41" },
+            { transform: "none", background: "#facc15" },
+          ], { duration: 500, easing: "ease-out" });
+          animations.push(morph);
+          delay = 500;
+        }
+
+        const positions = [
+          [72, 72, 0],
+          [80, 58, .24],
+          [67, 34, .5],
+          [76, 25, .73],
+          [70, 19, .88],
+          [72, 21, 1],
+        ];
+        const travel = { delay, duration: 2800, fill: "backwards" };
+        const platformTravel = positions.map(([bottom, , offset]) => ({
+          top: `${bottom}%`, offset, easing: "ease-in-out",
+        }));
+        animations.push(platform.animate(platformTravel, travel), airDots.animate(platformTravel, travel));
+        animations.push(mercury.animate(positions.map(([bottom, top, offset]) => ({
+          top: `${top}%`, height: `${bottom - top}%`, offset, easing: "ease-in-out",
+        })), travel));
+        await Promise.allSettled(animations.map(animation => animation.finished));
+        if (current !== attempt) return;
+      }
+      level.hidden = result.hidden = false;
+    }
+
+    return { playBalance, stopBalance };
+  }
+
+  setupJarImpact(root, next) {
     const jar = root.getElementById("pressure-jar");
     const molecule = root.getElementById("jar-impact-molecule");
     const patch = root.getElementById("jar-hit-patch");
@@ -810,6 +1052,7 @@ class AtmosphereModule extends HTMLElement {
       previous?.cancel();
       molecule.hidden = true;
       formula.hidden = true;
+      next.disabled = true;
       delete jar.dataset.impact;
     }
 
@@ -823,6 +1066,7 @@ class AtmosphereModule extends HTMLElement {
       if (motion.matches) {
         jar.dataset.impact = "zoomed";
         formula.hidden = false;
+        next.disabled = false;
         return;
       }
 
@@ -852,6 +1096,7 @@ class AtmosphereModule extends HTMLElement {
       if (!await waitForImpactStep(zoom)) return;
 
       formula.hidden = false;
+      next.disabled = false;
       activeAnimation = formula.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 170 });
     }
 
@@ -863,6 +1108,7 @@ class AtmosphereModule extends HTMLElement {
     const demo = root.getElementById("gravity-demo");
     const title = root.getElementById("gravity-title");
     const back = root.getElementById("gravity-back-to-questions");
+    const next = root.getElementById("gravity-next");
     const earth = root.getElementById("gravity-earth");
     const moon = root.getElementById("gravity-moon");
     const arrow = root.getElementById("gravity-arrow");
@@ -882,23 +1128,29 @@ class AtmosphereModule extends HTMLElement {
       weightLabel.textContent = `Weight of the air on ${place}`;
       weight.textContent = newtons;
       calculation.textContent = `${kilograms} kg × ${gravity} m/s² ≈ ${newtons}`;
-      if (!onEarth) answer.hidden = false;
+      if (!onEarth) {
+        answer.hidden = false;
+        next.disabled = false;
+      }
     }
 
     open.addEventListener("click", () => {
       air.hidden = true;
       questions.hidden = true;
       answer.hidden = true;
+      next.disabled = true;
       showWeight("Earth");
       demo.hidden = false;
       title.focus({ preventScroll: true });
     });
-    back.addEventListener("click", () => {
+    function returnToQuestions() {
       demo.hidden = true;
       air.hidden = false;
       questions.hidden = false;
       open.focus({ preventScroll: true });
-    });
+    }
+    back.addEventListener("click", returnToQuestions);
+    next.addEventListener("click", returnToQuestions);
     earth.addEventListener("click", () => showWeight("Earth"));
     moon.addEventListener("click", () => {
       showWeight("Moon");
