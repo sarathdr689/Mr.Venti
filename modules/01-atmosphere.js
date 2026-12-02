@@ -245,34 +245,32 @@ const styles = `
     box-shadow: inset 0 0 16px #ffffff8f, 0 9px 24px #12334460; color: #082237; line-height: 1.12;
   }
   .gas-bubble:nth-child(even) { margin-top: 24%; }
-  .oxygen-button {
+  .gas-bubble-button {
     position: absolute; inset: 0; width: 100%; border: 0; border-radius: 50%; padding: 0;
     background: transparent; cursor: zoom-in;
   }
-  .oxygen-button:focus-visible { outline: 3px solid #082237; outline-offset: 3px; }
-  .gas-bubbles[data-oxygen-focused] .oxygen-button { cursor: zoom-out; }
-  .gas-bubbles[data-merging] .oxygen-button { pointer-events: none; }
+  .gas-bubble-button:focus-visible { outline: 3px solid #082237; outline-offset: 3px; }
+  .gas-bubble[data-focused] .gas-bubble-button { cursor: zoom-out; }
+  .gas-bubbles[data-merging] .gas-bubble-button { pointer-events: none; }
   .gas-symbol { font-size: clamp(1.3rem, 3.6vw, 2.5rem); font-weight: 850; }
   .gas-name { font-size: clamp(.73rem, 1.5vw, 1rem); font-weight: 700; }
   .gas-percentage { font-size: clamp(.98rem, 2.2vw, 1.45rem); font-weight: 850; }
-  .gas-bubbles[data-burst]:not([data-oxygen-focused]) .gas-bubble { animation: burst 650ms cubic-bezier(.18,.74,.26,1.12) both; }
+  .gas-bubbles[data-burst]:not([data-gas-focused]) .gas-bubble { animation: burst 650ms cubic-bezier(.18,.74,.26,1.12) both; }
   @keyframes burst {
     0% { opacity: 0; transform: translate(var(--burst-x), var(--burst-y)) scale(.16); }
     32% { opacity: 1; }
     100% { opacity: 1; transform: translate(0, 0) scale(1); }
   }
-  .gas-bubbles[data-oxygen-focused] {
+  .gas-bubbles[data-gas-focused] {
     --cloud-gap: calc(var(--bubble-size) / 2 + 10px);
     position: absolute; inset: 0; display: block; width: auto;
   }
-  .gas-bubbles[data-oxygen-focused] .gas-bubble {
+  .gas-bubbles[data-gas-focused] .gas-bubble {
     position: absolute; margin: 0; width: var(--bubble-size); padding: 0;
-    left: calc(50% + var(--cloud-offset, 0px)); top: clamp(40px, 10%, 72px);
+    left: calc(50% + var(--cloud-position, 0) * var(--cloud-gap)); top: clamp(40px, 10%, 72px);
     translate: -50% -50%; transform: scale(.5);
   }
-  .gas-bubble:nth-child(2) { --cloud-offset: calc(-1 * var(--cloud-gap)); }
-  .gas-bubble:nth-child(4) { --cloud-offset: var(--cloud-gap); }
-  .gas-bubbles[data-oxygen-focused] .gas-bubble:has(.oxygen-button) {
+  .gas-bubbles[data-gas-focused] .gas-bubble[data-focused] {
     z-index: 1; left: 50%; top: 50%; transform: scale(2);
   }
   @media (max-width: 600px) {
@@ -295,7 +293,7 @@ const styles = `
   }
   @media (prefers-reduced-motion: reduce) {
     .football, .air-bottle, .gravity-arrow { transition: none; }
-    .air, .cascade, .gas-bubbles[data-burst]:not([data-oxygen-focused]) .gas-bubble { animation: none; }
+    .air, .cascade, .gas-bubbles[data-burst]:not([data-gas-focused]) .gas-bubble { animation: none; }
   }
 `;
 
@@ -434,7 +432,7 @@ class AtmosphereModule extends HTMLElement {
             <li><button id="open-mass" type="button">Does air have mass?</button></li>
             <li><button id="open-gravity" type="button">Does air have weight?</button></li>
           </ul>
-          <button class="scene-next" id="next-to-pressure" type="button">Next →</button>
+          <button class="scene-next" id="next-to-pressure" type="button" hidden>Next →</button>
         </div>
         <div class="air-questions-panel" id="pressure-question-panel" hidden>
           <button class="pressure-question" id="pressure-question" type="button">Does air exert pressure?</button>
@@ -551,7 +549,7 @@ class AtmosphereModule extends HTMLElement {
               <span class="gas-symbol" aria-hidden="true">${symbol}</span>
               <span class="gas-name">${name}</span>
               <span class="gas-percentage">${percentage}</span>
-              ${symbol === "O₂" ? '<button class="oxygen-button" type="button" aria-label="Focus oxygen, 20.95%"></button>' : ""}
+              <button class="gas-bubble-button" type="button" aria-label="Focus ${name.toLowerCase()}, ${percentage}"></button>
             </li>`).join("")}
         </ul>
       </div>`;
@@ -560,15 +558,25 @@ class AtmosphereModule extends HTMLElement {
     const hint = root.querySelector(".scene-hint");
     const bubbles = root.querySelector(".gas-bubbles");
     const questions = root.getElementById("air-questions");
-    this.setupMassDemo(root, air, questions);
+    const nextToPressure = root.getElementById("next-to-pressure");
+    const completedQuestions = new Set();
+    const completeQuestion = question => {
+      completedQuestions.add(question);
+      nextToPressure.hidden = completedQuestions.size < 2;
+    };
+
+    this.setupMassDemo(root, air, questions, () => completeQuestion("mass"));
     this.setupBottle(root);
-    this.setupGravityDemo(root, air, questions);
+    this.setupGravityDemo(root, air, questions, () => completeQuestion("weight"));
     this.setupPressureDemo(root, air, questions);
     const gasBubbles = Array.from(bubbles.children);
-    const oxygen = root.querySelector(".oxygen-button");
+    const gasControls = gasBubbles.map(bubble => {
+      const button = bubble.querySelector(".gas-bubble-button");
+      return { bubble, button, focusLabel: button.getAttribute("aria-label") };
+    });
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    const focusLabel = oxygen.getAttribute("aria-label");
-    const focusedScale = bubble => bubble.contains(oxygen) ? 2 : .5;
+    let focusedBubble;
+    const focusedScale = bubble => bubble === focusedBubble ? 2 : .5;
     let focusAnimations = [];
     let hasRecombined = false;
 
@@ -608,7 +616,7 @@ class AtmosphereModule extends HTMLElement {
     function resetAir() {
       bubbles.hidden = true;
       delete bubbles.dataset.burst;
-      delete bubbles.dataset.oxygenFocused;
+      delete bubbles.dataset.gasFocused;
       delete bubbles.dataset.merging;
       delete air.dataset.reforming;
       hasRecombined = true;
@@ -617,17 +625,36 @@ class AtmosphereModule extends HTMLElement {
       air.setAttribute("aria-expanded", "false");
       air.hidden = false;
       hint.hidden = false;
-      oxygen.setAttribute("aria-label", focusLabel);
+      focusedBubble = undefined;
+      for (const { bubble, button, focusLabel } of gasControls) {
+        delete bubble.dataset.focused;
+        button.setAttribute("aria-label", focusLabel);
+      }
       air.focus({ preventScroll: true });
     }
 
-    oxygen.addEventListener("click", async () => {
-      if (Object.hasOwn(bubbles.dataset, "merging")) return;
+    bubbles.addEventListener("click", async event => {
+      const selected = event.target.closest(".gas-bubble-button")?.parentElement;
+      if (!selected || Object.hasOwn(bubbles.dataset, "merging")) return;
 
       const initialBoxes = gasBubbles.map(bubble => bubble.getBoundingClientRect());
-      if (!Object.hasOwn(bubbles.dataset, "oxygenFocused")) {
-        bubbles.dataset.oxygenFocused = "";
-        oxygen.setAttribute("aria-label", "Combine the gases back into AIR");
+      focusAnimations.forEach(animation => animation.cancel());
+      focusAnimations = [];
+
+      if (focusedBubble !== selected) {
+        focusedBubble = selected;
+        bubbles.dataset.gasFocused = "";
+        let cloudPosition = -1;
+        for (const { bubble, button, focusLabel } of gasControls) {
+          if (bubble === selected) {
+            bubble.dataset.focused = "";
+            button.setAttribute("aria-label", "Combine the gases back into AIR");
+          } else {
+            delete bubble.dataset.focused;
+            bubble.style.setProperty("--cloud-position", cloudPosition++);
+            button.setAttribute("aria-label", focusLabel);
+          }
+        }
 
         if (motion.matches) return;
         focusAnimations = gasBubbles.map((bubble, index) => {
@@ -643,8 +670,6 @@ class AtmosphereModule extends HTMLElement {
       }
 
       if (motion.matches) {
-        focusAnimations.forEach(animation => animation.cancel());
-        focusAnimations = [];
         resetAir();
         return;
       }
@@ -654,8 +679,6 @@ class AtmosphereModule extends HTMLElement {
       air.hidden = false;
       const destination = air.getBoundingClientRect();
 
-      focusAnimations.forEach(animation => animation.cancel());
-      focusAnimations = [];
       const mergeAnimations = gasBubbles.map((bubble, index) => {
         const start = initialBoxes[index];
         const anchor = bubble.getBoundingClientRect();
@@ -730,7 +753,7 @@ class AtmosphereModule extends HTMLElement {
     });
   }
 
-  setupGravityDemo(root, air, questions) {
+  setupGravityDemo(root, air, questions, complete) {
     const open = root.getElementById("open-gravity");
     const demo = root.getElementById("gravity-demo");
     const title = root.getElementById("gravity-title");
@@ -772,7 +795,10 @@ class AtmosphereModule extends HTMLElement {
       open.focus({ preventScroll: true });
     });
     earth.addEventListener("click", () => showWeight("Earth"));
-    moon.addEventListener("click", () => showWeight("Moon"));
+    moon.addEventListener("click", () => {
+      showWeight("Moon");
+      complete();
+    });
   }
 
   setupBottle(root) {
@@ -796,7 +822,7 @@ class AtmosphereModule extends HTMLElement {
     showVolume();
   }
 
-  setupMassDemo(root, air, questions) {
+  setupMassDemo(root, air, questions, complete) {
     const open = root.getElementById("open-mass");
     const demo = root.getElementById("mass-demo");
     const title = root.getElementById("mass-title");
@@ -847,6 +873,7 @@ class AtmosphereModule extends HTMLElement {
     next.addEventListener("click", () => {
       demo.hidden = true;
       examples.hidden = false;
+      complete();
       examplesTitle.focus({ preventScroll: true });
     });
     backToFootball.addEventListener("click", () => {
