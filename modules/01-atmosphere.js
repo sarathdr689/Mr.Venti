@@ -1,3 +1,5 @@
+import { atmospherePressureMarkup, setupAtmospherePressure } from "./atmospheric-pressure.js";
+
 const dryAir = [
   { name: "Oxygen", symbol: "O₂", percentage: "20.95%", color: "#facc15" },
   { name: "Nitrogen", symbol: "N₂", percentage: "78.08%", color: "#60a5fa" },
@@ -6,6 +8,7 @@ const dryAir = [
 ];
 
 const airMasses = [1, 10, 100, 1000, 10000, 100000];
+const pressureGases = [...dryAir].sort((a, b) => parseFloat(b.percentage) - parseFloat(a.percentage));
 const roomAirGramsPerLitre = 1.2;
 const earthGravity = 9.81;
 const gravityByPlace = { Earth: earthGravity, Moon: 1.62 };
@@ -710,9 +713,10 @@ class AtmosphereModule extends HTMLElement {
           </div>
           <nav class="lesson-navigation" aria-label="Mercury balance navigation">
             <button id="mercury-previous" type="button">← Previous</button>
-            <button class="mass-primary" type="button" disabled>Next →</button>
+            <button class="mass-primary" id="mercury-next" type="button" disabled>Next →</button>
           </nav>
         </section>
+        ${atmospherePressureMarkup(pressureGases)}
         <ul class="gas-bubbles" role="list" aria-label="Approximate dry air composition" tabindex="-1" hidden>
           ${dryAir.map(({ name, symbol, percentage, color }) => `
             <li class="gas-bubble" style="--gas-color:${color}">
@@ -901,10 +905,11 @@ class AtmosphereModule extends HTMLElement {
     const mercuryPanel = root.getElementById("mercury-demo");
     const mercuryTitle = root.getElementById("mercury-title");
     const mercuryPrevious = root.getElementById("mercury-previous");
+    const airColumnsNext = root.getElementById("mercury-next");
     const replayMercury = root.getElementById("replay-mercury");
     const patch = root.getElementById("jar-hit-patch");
     const { playImpact, stopImpact } = this.setupJarImpact(root, mercuryNext);
-    const { playBalance, stopBalance } = this.setupMercuryBalance(root);
+    const { playBalance, stopBalance } = this.setupMercuryBalance(root, airColumnsNext);
 
     function showPressureQuestion() {
       questions.hidden = true;
@@ -967,20 +972,27 @@ class AtmosphereModule extends HTMLElement {
       jarPanel.hidden = true;
       showMovingAir(false);
     });
-    mercuryNext.addEventListener("click", () => {
-      const patchBounds = patch.getBoundingClientRect();
+    const showMercury = origin => {
       this.stopPressureParticles?.();
       jarPanel.hidden = true;
       mercuryPanel.hidden = false;
       this.stopPressureParticles = stopBalance;
       mercuryTitle.focus({ preventScroll: true });
-      playBalance(patchBounds);
-    });
+      playBalance(origin);
+    };
+    const airColumnLesson = setupAtmospherePressure(root, pressureGases, () => showMercury());
+    mercuryNext.addEventListener("click", () => showMercury(patch.getBoundingClientRect()));
     mercuryPrevious.addEventListener("click", showJar);
     replayMercury.addEventListener("click", () => playBalance());
+    airColumnsNext.addEventListener("click", () => {
+      stopBalance();
+      mercuryPanel.hidden = true;
+      this.stopPressureParticles = airColumnLesson.stop;
+      airColumnLesson.showColumn();
+    });
   }
 
-  setupMercuryBalance(root) {
+  setupMercuryBalance(root, next) {
     const platform = root.getElementById("mercury-platform");
     const mercury = root.getElementById("mercury-liquid");
     const airDots = root.getElementById("mercury-air-dots");
@@ -1000,6 +1012,7 @@ class AtmosphereModule extends HTMLElement {
       stopBalance();
       const current = attempt;
       result.hidden = level.hidden = true;
+      next.disabled = true;
       if (!motion.matches) {
         let delay = 0;
         if (origin) {
@@ -1033,6 +1046,7 @@ class AtmosphereModule extends HTMLElement {
         if (current !== attempt) return;
       }
       level.hidden = result.hidden = false;
+      next.disabled = false;
     }
 
     return { playBalance, stopBalance };
