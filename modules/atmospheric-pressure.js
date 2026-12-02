@@ -1,5 +1,6 @@
 const seaLevelPascals = 101325;
 const seaLevelMillimetres = 760;
+const summitAltitude = 4500;
 const approximateMassPerSquareMetre = 10330;
 const formatInteger = new Intl.NumberFormat("en");
 const formatPartial = new Intl.NumberFormat("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -86,6 +87,11 @@ const atmosphericPressureStyles = `
   .dalton-gases button[aria-pressed="true"] { background: #245676; box-shadow: inset 0 0 0 1px var(--gas); }
   .dalton-gases button span { color: #cdf0ff; font-size: .82rem; }
   .dalton-gases button strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .dalton-law {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 13px; padding: 10px 13px;
+    background: #102f44; border-left: 3px solid #facc15; border-radius: 6px;
+  }
+  .dalton-law b { color: #fde047; white-space: nowrap; }
   .dalton-formula { min-height: 43px; }
   @media (max-height: 760px) and (min-width: 721px) {
     #air-column-lesson { gap: 10px; padding-top: 24px; }
@@ -189,9 +195,14 @@ export function atmospherePressureMarkup(gases) {
           <div class="atmosphere-formula dalton-formula" id="dalton-formula" aria-live="polite">Partial pressure = fraction of the gas × total pressure</div>
         </div>
       </div>
-      <p><b>Dalton’s law</b> says the partial pressures of all the gases add up to the total pressure. The molecules of each gas contribute through their collisions.</p>
+      <aside class="dalton-law" aria-label="Dalton’s law">
+        <strong>Dalton’s law · The partial pressures add up to the total.</strong>
+        <span>P<sub>total</sub> = P<sub>N₂</sub> + P<sub>O₂</sub> + P<sub>Ar</sub> + P<sub>CO₂</sub></span>
+        <span>${gases.map(({ percentage }) => formatPartial.format(parseFloat(percentage) / 100 * seaLevelMillimetres)).join(" + ")} = <b>760 mmHg</b></span>
+      </aside>
       <nav class="lesson-navigation" aria-label="Dalton navigation"><button id="dalton-previous" type="button">← Previous</button><button class="mass-primary" id="dalton-next" type="button">Next →</button></nav>
     </section>
+    ${altitudeMarkup()}
     ${pressureReferenceMarkup()}`;
 }
 
@@ -299,7 +310,7 @@ export function setupAtmospherePressure(root, gases, backToMercury) {
   const whole = node("whole-atmosphere-lesson");
   const dalton = node("dalton-lesson");
   const meters = node("pressure-meter-lesson");
-  const zero = node("pressure-zero-lesson");
+  const mountain = node("altitude-lesson");
   const lungs = node("lung-pressure-lesson");
   const canvas = node("air-column-canvas");
   const context = canvas.getContext("2d");
@@ -340,7 +351,7 @@ export function setupAtmospherePressure(root, gases, backToMercury) {
 
   function show(panel, heading) {
     stop();
-    for (const screen of [column, whole, dalton, meters, zero, lungs]) screen.hidden = screen !== panel;
+    for (const screen of [column, whole, dalton, mountain, meters, lungs]) screen.hidden = screen !== panel;
     node(heading).focus({ preventScroll: true });
   }
 
@@ -405,12 +416,13 @@ export function setupAtmospherePressure(root, gases, backToMercury) {
       : "The moving dots represent a mixture. The bar shows each gas’s share of the total pressure.";
     mixture.setAttribute("aria-label", pie ? "Air molecules arranged in a labeled pie chart" : "Colored air molecules moving together in a chamber");
   });
-  node("dalton-next").addEventListener("click", () => show(meters, "pressure-meter-title"));
-  node("pressure-meter-previous").addEventListener("click", () => show(dalton, "dalton-title"));
-  node("pressure-meter-next").addEventListener("click", () => show(zero, "pressure-zero-title"));
-  node("pressure-zero-previous").addEventListener("click", () => show(meters, "pressure-meter-title"));
-  node("pressure-zero-next").addEventListener("click", () => show(lungs, "lung-pressure-title"));
-  node("lung-pressure-previous").addEventListener("click", () => show(zero, "pressure-zero-title"));
+  node("dalton-next").addEventListener("click", () => show(mountain, "altitude-title"));
+  node("altitude-previous").addEventListener("click", () => show(dalton, "dalton-title"));
+  node("altitude-next").addEventListener("click", () => show(meters, "pressure-meter-title"));
+  node("pressure-meter-previous").addEventListener("click", () => show(mountain, "altitude-title"));
+  node("pressure-meter-next").addEventListener("click", () => show(lungs, "lung-pressure-title"));
+  node("lung-pressure-previous").addEventListener("click", () => show(meters, "pressure-meter-title"));
+  setupAltitudeControls(node);
   setupPressureReferenceControls(node);
   updateArea();
   return { showColumn, stop };
@@ -434,17 +446,6 @@ const pressureReferenceStyles = `
   .pressure-meter strong { display: block; font-size: clamp(1.4rem, 5vw, 2.65rem); color: #fde047; font-variant-numeric: tabular-nums; }
   .meter-reading { display: grid; gap: 3px; }
   .meter-answer { padding: 11px; border-left: 3px solid #facc15; border-radius: 6px; background: #10354be8; }
-  .zero-reference-scales { display: grid; gap: 6px; padding: clamp(12px, 3vw, 23px); border: 1px solid #96daee99;
-    border-radius: 20px; background: #0b2a40e8; }
-  .zero-reference-scales h4 { margin: 0; color: #e7f8ff; }
-  .zero-scale { position: relative; min-height: 100px; margin: 0 6px; }
-  .zero-scale-line { position: absolute; top: 36px; inset-inline: 0; height: 12px; border-block: 1px solid #92dcf0; border-radius: 7px;
-    background: repeating-linear-gradient(90deg, #7cd4ef83 0 1px, transparent 1px 4%); }
-  .zero-scale .zero-marker { position: absolute; top: 24px; width: 2px; height: 33px; background: #b2eeff; }
-  .zero-scale .reference-marker { left: 76%; background: #facc15; box-shadow: 0 0 12px #facc15b3; }
-  .zero-label { position: absolute; top: 57px; color: #c9e9f6; font-size: .83rem; font-weight: 650; }
-  .zero-label.reference { left: 76%; translate: -50%; color: #fde047; text-align: center; }
-  .zero-reference-scales > p { color: #d6eff9; }
   .lungs-stage { position: relative; display: grid; place-items: center; min-height: clamp(240px, 43vh, 360px);
     overflow: hidden; border-radius: 14px; background: radial-gradient(ellipse at 50% 95%, #214e68, #081e32 77%); }
   .lungs-drawing { --lung-scale: 1; position: relative; width: min(92%, 315px); aspect-ratio: 1.22;
@@ -474,7 +475,6 @@ const pressureReferenceStyles = `
   @media (max-width: 460px) {
     .pressure-meter { padding: 8px; }
     .meter-face { max-width: 155px; }
-    .zero-label.reference { translate: -65%; }
   }
   @media (prefers-reduced-motion: reduce) {
     .lung-lobe { transition: none; }
@@ -489,29 +489,12 @@ function pressureReferenceMarkup() {
       <div class="meter-pair">
         ${[["A", "68deg", "760 mmHg"], ["B", "0deg", "0 mmHg"]].map(([letter, needle, reading]) => `
           <div class="pressure-meter"><span>Meter ${letter}</span><div class="meter-face" style="--meter-needle:${needle}" aria-hidden="true"><i class="meter-needle"></i></div>
-            <div class="meter-reading"><strong>${reading}</strong><span id="meter-reference-${letter}" hidden>${letter === "A" ? "Absolute pressure" : "Gauge pressure"}</span></div>
+            <div class="meter-reading"><strong>${reading}</strong><span id="meter-reference-${letter}" hidden>${letter === "A" ? "Absolute pressure · Zero is a vacuum" : "Gauge pressure · Zero is the surrounding atmosphere"}</span></div>
           </div>`).join("")}
       </div>
       <div class="mass-controls"><button id="reveal-meters" class="mass-primary" type="button" aria-controls="meter-answer" aria-expanded="false">Reveal the answer</button></div>
       <p class="meter-answer" id="meter-answer" role="status" hidden><b>Both meters are right.</b> They measure the same atmosphere from different zero points.</p>
       <nav class="lesson-navigation" aria-label="Pressure meters navigation"><button id="pressure-meter-previous" type="button">← Previous</button><button class="mass-primary" id="pressure-meter-next" type="button">Next →</button></nav>
-    </section>
-    <section class="mass-demo atmosphere-detail" id="pressure-zero-lesson" aria-labelledby="pressure-zero-title" hidden>
-      <header><h3 id="pressure-zero-title" tabindex="-1">Where did we place our zero?</h3></header>
-      <div class="zero-reference-scales">
-        <h4>Absolute pressure</h4><p>Zero is a perfect vacuum.</p>
-        <div class="zero-scale" role="img" aria-label="Absolute scale starts at zero in a vacuum and reads 760 millimetres of mercury at standard sea level">
-          <div class="zero-scale-line"></div><i class="zero-marker"></i><i class="zero-marker reference-marker"></i>
-          <span class="zero-label">0 mmHg · Vacuum</span><span class="zero-label reference">760 mmHg · Atmosphere</span>
-        </div>
-        <h4>Gauge pressure</h4><p>Zero is the surrounding atmosphere.</p>
-        <div class="zero-scale" role="img" aria-label="Gauge scale reads minus 760 millimetres of mercury in a vacuum and zero at the same atmosphere">
-          <div class="zero-scale-line"></div><i class="zero-marker"></i><i class="zero-marker reference-marker"></i>
-          <span class="zero-label">−760 mmHg · Vacuum</span><span class="zero-label reference">0 mmHg · Atmosphere</span>
-        </div>
-      </div>
-      <p>The yellow marks line up at the same atmospheric pressure. Each scale counts from a different zero.</p>
-      <nav class="lesson-navigation" aria-label="Pressure zero navigation"><button id="pressure-zero-previous" type="button">← Previous</button><button class="mass-primary" id="pressure-zero-next" type="button">Next →</button></nav>
     </section>
     <section class="mass-demo atmosphere-detail" id="lung-pressure-lesson" aria-labelledby="lung-pressure-title" hidden>
       <header><h3 id="lung-pressure-title" tabindex="-1">Control lung pressure</h3><span class="atmosphere-context">Atmosphere at standard sea level · 760 mmHg</span></header>
@@ -596,4 +579,135 @@ function setupPressureReferenceControls(node) {
     updatePressure();
   });
   updatePressure();
+}
+
+const altitudeStyles = `
+  .altitude-figure { display: grid; grid-template-rows: minmax(245px, 1fr) auto; align-content: start; }
+  .altitude-landscape {
+    --route-x: 17%; --route-y: 77%; position: relative; isolation: isolate; height: clamp(245px, 44vh, 365px);
+    overflow: hidden; border-radius: 13px; background:
+      radial-gradient(circle at 26% 19%, #fff3bd 0 3.5%, #fef5c833 3.7% 9%, transparent 9.2%),
+      linear-gradient(#236f9e, #75bedc 64%, #bce9f0 88%);
+  }
+  .altitude-landscape > div { position: absolute; inset: 0; }
+  .altitude-landscape .altitude-clouds {
+    background:
+      radial-gradient(ellipse 11% 5.5% at 24% 39%, #e8f7ff88 90%, transparent),
+      radial-gradient(ellipse 10% 6% at 34% 42%, #f1feff86 89%, transparent),
+      radial-gradient(ellipse 14% 5% at 85% 24%, #e0f8ff73 90%, transparent);
+    animation: altitude-cloud-drift 10s ease-in-out infinite alternate;
+  }
+  @keyframes altitude-cloud-drift { to { transform: translateX(7px); } }
+  .altitude-ridge {
+    clip-path: polygon(0 78%, 14% 54%, 24% 65%, 42% 43%, 55% 58%, 73% 37%, 100% 64%, 100% 100%, 0 100%);
+    background: linear-gradient(110deg, #4a7d96, #77a9b9);
+  }
+  .altitude-mountain {
+    clip-path: polygon(0 88%, 17% 77%, 72% 22%, 85% 49%, 100% 72%, 100% 100%, 0 100%);
+    background: linear-gradient(143deg, #78b488 9%, #538f79 44%, #2c615f 72%);
+  }
+  .altitude-snow {
+    clip-path: polygon(60% 34%, 72% 22%, 81% 40%, 74% 36%, 68% 43%, 67% 36%);
+    background: #d3f4f5;
+  }
+  .altitude-landscape .altitude-sea {
+    inset: 77% 83% 0 0; background: linear-gradient(#80d8e2, #378da4);
+    border-top: 2px solid #d6f5f6;
+  }
+  .altitude-sea-label, .altitude-summit-label {
+    position: absolute; color: #f8ffff; text-shadow: 0 1px 4px #0c3348; font-size: .78rem; font-weight: 750;
+  }
+  .altitude-sea-label { left: 3%; top: 83%; }
+  .altitude-summit-label { top: 19%; left: 77%; }
+  .altitude-air-column {
+    position: absolute; left: var(--route-x); top: 7%; width: 26px; translate: -50%;
+    height: calc(var(--route-y) - 7%); border-inline: 1px dashed #ecfaffde;
+    background: linear-gradient(transparent, #e5f9ff70); color: #fff5ae; text-align: center;
+    transition: left .2s ease-out, height .2s ease-out; pointer-events: none;
+  }
+  .altitude-air-column b { position: absolute; top: 42%; left: 50%; translate: -50%; text-shadow: 0 1px 4px #1c4655; }
+  .altitude-pin {
+    position: absolute; left: var(--route-x); top: var(--route-y); translate: -50% -50%;
+    border: 2px solid #fff5b1; width: 15px; height: 15px; border-radius: 50%;
+    background: #facc15; box-shadow: 0 0 0 4px #fef08a64, 0 0 18px #fde047;
+    transition: left .2s ease-out, top .2s ease-out;
+  }
+  .altitude-figures { display: grid; gap: 8px; }
+  .altitude-comparison { display: grid; gap: 5px; color: #c5e7f6; font-size: .8rem; }
+  .altitude-comparison div { height: 9px; width: 100%; border-radius: 10px; background: #143d52; overflow: hidden; }
+  .altitude-comparison i { height: 100%; display: block; background: #81d3ea; }
+  .altitude-comparison .current { background: #facc15; width: var(--altitude-pressure-share, 100%); transition: width .2s ease-out; }
+  @media (max-width: 460px) { .altitude-summit-label { font-size: .69rem; } }
+  @media (prefers-reduced-motion: reduce) {
+    .altitude-landscape .altitude-clouds { animation: none; }
+    .altitude-air-column, .altitude-pin, .altitude-comparison .current { transition: none; }
+  }
+`;
+
+function altitudeMarkup() {
+  return `<style>${altitudeStyles}</style>
+    <section class="mass-demo atmosphere-detail" id="altitude-lesson" aria-labelledby="altitude-title" hidden>
+      <header><h3 id="altitude-title" tabindex="-1">Why does pressure fall as we climb?</h3><span class="atmosphere-context">Standard atmosphere model</span></header>
+      <div class="atmosphere-split">
+        <figure class="atmosphere-figure altitude-figure">
+          <div class="altitude-landscape" id="altitude-landscape" role="img" aria-label="A marker climbs from the sea to a mountain summit. The shaded column of air above the marker gets shorter as it climbs.">
+            <div class="altitude-clouds"></div><div class="altitude-ridge"></div><div class="altitude-mountain"></div>
+            <div class="altitude-snow"></div><div class="altitude-sea"></div>
+            <span class="altitude-sea-label">Sea level</span><span class="altitude-summit-label">Summit</span>
+            <span class="altitude-air-column" aria-hidden="true"><b>↓</b></span><span class="altitude-pin" aria-hidden="true"></span>
+          </div>
+          <figcaption>The highlighted column shows the air above you.</figcaption>
+        </figure>
+        <div class="atmosphere-values">
+          <label class="volume-control" for="altitude-slider">Altitude <output id="altitude-height" for="altitude-slider">0 m</output>
+            <input id="altitude-slider" type="range" min="0" max="${summitAltitude}" step="50" value="0" aria-label="Altitude above sea level">
+          </label>
+          <div class="area-presets" role="group" aria-label="Stops on the mountain">
+            <button type="button" data-altitude="0" aria-pressed="true">Sea level</button>
+            <button type="button" data-altitude="2250" aria-pressed="false">Midway</button>
+            <button type="button" data-altitude="${summitAltitude}" aria-pressed="false">Summit</button>
+          </div>
+          <dl class="atmosphere-stats altitude-figures" aria-live="polite" aria-atomic="true">
+            <div class="unchanged-pressure"><dt>Atmospheric pressure here</dt><dd id="altitude-pressure">760 mmHg</dd></div>
+            <div><dt>Downward force from the air above 1 m²</dt><dd id="altitude-force">101,325 N</dd></div>
+          </dl>
+          <div class="altitude-comparison" id="altitude-comparison" aria-hidden="true">
+            <span>Sea level · 760 mmHg</span><div><i></i></div>
+            <span>At your altitude</span><div><i class="current"></i></div>
+          </div>
+        </div>
+      </div>
+      <p>As you climb, there is less air above you. Its weight over the same 1 m² is smaller, so atmospheric pressure falls. Actual readings vary with the weather.</p>
+      <nav class="lesson-navigation" aria-label="Altitude navigation"><button id="altitude-previous" type="button">← Previous</button><button class="mass-primary" id="altitude-next" type="button">Next →</button></nav>
+    </section>`;
+}
+
+function setupAltitudeControls(node) {
+  const slider = node("altitude-slider");
+  const landscape = node("altitude-landscape");
+  const compare = node("altitude-comparison");
+  const stops = [...node("altitude-lesson").querySelectorAll("[data-altitude]")];
+
+  function updateAltitude() {
+    const altitude = slider.valueAsNumber;
+    const climb = altitude / summitAltitude;
+    // Standard-atmosphere troposphere: sea-level temperature 288.15 K and a 6.5 K/km lapse rate.
+    const pressureShare = (1 - .0065 * altitude / 288.15) ** 5.25588;
+    const height = formatInteger.format(altitude);
+    node("altitude-height").textContent = `${height} m`;
+    node("altitude-pressure").textContent = `${Math.round(seaLevelMillimetres * pressureShare)} mmHg`;
+    node("altitude-force").textContent = `${formatInteger.format(Math.round(seaLevelPascals * pressureShare))} N`;
+    landscape.style.setProperty("--route-x", `${17 + 55 * climb}%`);
+    landscape.style.setProperty("--route-y", `${77 - 55 * climb}%`);
+    compare.style.setProperty("--altitude-pressure-share", `${pressureShare * 100}%`);
+    slider.setAttribute("aria-valuetext", `${height} metres above sea level`);
+    stops.forEach(button => button.setAttribute("aria-pressed", String(Number(button.dataset.altitude) === altitude)));
+  }
+
+  slider.addEventListener("input", updateAltitude);
+  for (const button of stops) button.addEventListener("click", () => {
+    slider.value = button.dataset.altitude;
+    updateAltitude();
+  });
+  updateAltitude();
 }
