@@ -69,6 +69,13 @@ const atmosphericPressureStyles = `
   .dalton-gases button span { color: #cdf0ff; font-size: .82rem; }
   .dalton-gases button strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
   .dalton-formula { min-height: 43px; }
+  @media (max-height: 760px) and (min-width: 721px) {
+    #air-column-lesson { gap: 10px; padding-top: 24px; }
+    #air-column-lesson .column-animation { height: clamp(210px, 41vh, 315px); }
+    #air-column-lesson .atmosphere-values { gap: 8px; padding: 14px; }
+    #air-column-lesson .atmosphere-stats div { padding-block: 6px; }
+    #air-column-lesson .atmosphere-stats dd { line-height: 1.15; }
+  }
   @media (max-width: 720px) {
     .atmosphere-split { grid-template-columns: 1fr; gap: 10px; }
     .column-animation { height: 245px; }
