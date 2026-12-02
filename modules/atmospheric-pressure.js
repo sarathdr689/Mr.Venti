@@ -55,9 +55,27 @@ const atmosphericPressureStyles = `
   .earth-total strong { font-size: clamp(1.55rem, 4vw, 2.5rem); color: #fde047; }
   .dalton-chamber { position: relative; isolation: isolate; min-height: clamp(202px, 35vh, 307px); overflow: hidden; border-radius: 16px; border: 1px solid #97d9eea8;
     background: radial-gradient(ellipse at 50% 110%, #195471, #0a2337 68%); }
+  .dalton-cloud {
+    position: absolute; inset: 50% auto auto 50%; translate: -50% -50%; width: 100%; height: 100%;
+    transition: width .55s ease, height .55s ease;
+  }
   .dalton-dot { position: absolute; left: var(--x); top: var(--y); width: 9px; height: 9px; border-radius: 50%;
-    background: var(--gas); box-shadow: 0 0 10px var(--gas); animation: air-mixture var(--speed) var(--delay) ease-in-out infinite alternate; }
+    background: var(--gas); box-shadow: 0 0 10px var(--gas); animation: air-mixture var(--speed) var(--delay) ease-in-out infinite alternate;
+    transition: left .6s ease, top .6s ease, opacity .25s; }
   @keyframes air-mixture { to { transform: translate(var(--dx), var(--dy)); } }
+  .dalton-disc { position: absolute; inset: 0; border-radius: 50%; opacity: 0; scale: .72; border: 1px solid #d5f6ffba;
+    background: var(--gas-pie); box-shadow: inset 0 0 32px #0a243c59, 0 0 32px #6fdfff45; transition: opacity .45s, scale .55s ease; }
+  .dalton-chamber[data-view="pie"] .dalton-cloud { width: min(63%, 238px, calc(100% - 24px)); height: auto; aspect-ratio: 1; }
+  .dalton-chamber[data-view="pie"] .dalton-disc { opacity: .8; scale: 1; }
+  .dalton-chamber[data-view="pie"] .dalton-dot {
+    left: var(--pie-x); top: var(--pie-y); width: 7px; height: 7px; --dx: 2px; --dy: -3px;
+    outline: 1px solid #e7faffd0; box-shadow: 0 0 5px #122b3d; }
+  .dalton-figure .dalton-caption { display: grid; gap: 7px; }
+  .dalton-view-controls { display: flex; justify-content: flex-end; }
+  .dalton-view-controls button[aria-pressed="true"] { background: #facc15; color: #182531; }
+  .dalton-pie-labels { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 0; margin: 0; list-style: none; }
+  .dalton-pie-labels li { display: flex; align-items: center; gap: 5px; padding: 3px 6px; background: #143c52; border-radius: 5px; }
+  .dalton-pie-labels i { width: 9px; height: 9px; border-radius: 50%; background: var(--gas); }
   #dalton-mixture[data-focus] .dalton-dot { opacity: .16; }
   #dalton-mixture[data-focus="0"] [data-gas="0"], #dalton-mixture[data-focus="1"] [data-gas="1"],
   #dalton-mixture[data-focus="2"] [data-gas="2"], #dalton-mixture[data-focus="3"] [data-gas="3"] { opacity: 1; }
@@ -81,12 +99,15 @@ const atmosphericPressureStyles = `
     .column-animation { height: 245px; }
     .earth-stage { min-height: 245px; }
   }
-  @media (prefers-reduced-motion: reduce) { .atmosphere-shell, .dalton-dot { animation: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .atmosphere-shell, .dalton-dot { animation: none; }
+    .dalton-dot, .dalton-cloud, .dalton-disc { transition: none; }
+  }
 `;
 
 export function atmospherePressureMarkup(gases) {
   const gasColors = gases.map(({ color, percentage }) => `--gas:${color};--share:${parseFloat(percentage)}`);
-  const dotGroups = gases.flatMap((_, group) => Array.from({ length: [31, 10, 4, 3][group] }, () => group));
+  const pie = makeGasPie(gases);
   return `<style>${atmosphericPressureStyles}</style>
     <section class="mass-demo atmosphere-detail" id="air-column-lesson" aria-labelledby="air-column-title" hidden>
       <header><h3 id="air-column-title" tabindex="-1">How much air is above us?</h3><span class="atmosphere-context">Standard sea level</span></header>
@@ -143,12 +164,19 @@ export function atmospherePressureMarkup(gases) {
     <section class="mass-demo atmosphere-detail" id="dalton-lesson" aria-labelledby="dalton-title" hidden>
       <header><h3 id="dalton-title" tabindex="-1">Who contributes to the 760 mmHg?</h3><span class="atmosphere-context">Approximate dry air at standard sea level</span></header>
       <div class="atmosphere-split">
-        <figure class="atmosphere-figure">
-          <div class="dalton-chamber" id="dalton-mixture" role="img" aria-label="Colored molecules mixed together and moving in a chamber">
-            ${dotGroups.map((group, i) => `<i class="dalton-dot" data-gas="${group}" aria-hidden="true" style="${gasColors[group]};--x:${7 + (i * 37) % 85}%;--y:${9 + (i * 53) % 78}%;--dx:${(i * 13) % 57 - 28}px;--dy:${(i * 21) % 53 - 26}px;--speed:${1 + (i % 8) / 5}s;--delay:-${i * 71}ms"></i>`).join("")}
+        <figure class="atmosphere-figure dalton-figure">
+          <div class="dalton-view-controls"><button type="button" id="dalton-pie-toggle" aria-pressed="false">Pie chart</button></div>
+          <div class="dalton-chamber" id="dalton-mixture" role="img" aria-label="Colored air molecules moving together in a chamber">
+            <div class="dalton-cloud" style="--gas-pie:${pie.gradient}">
+              <div class="dalton-disc" aria-hidden="true"></div>
+              ${pie.dots.map(({ group, x, y }, i) => `<i class="dalton-dot" data-gas="${group}" aria-hidden="true" style="${gasColors[group]};--x:${7 + (i * 37) % 85}%;--y:${9 + (i * 53) % 78}%;--dx:${(i * 13) % 57 - 28}px;--dy:${(i * 21) % 53 - 26}px;--speed:${(1 + (i % 8) / 5) / 2}s;--delay:-${i * 71}ms;--pie-x:${x}%;--pie-y:${y}%"></i>`).join("")}
+            </div>
           </div>
           <div class="dalton-segments" aria-hidden="true">${gasColors.map(color => `<i style="${color}"></i>`).join("")}</div>
-          <figcaption>The moving dots represent a mixture. The bar shows each gas’s share of the total pressure.</figcaption>
+          <figcaption class="dalton-caption">
+            <ul class="dalton-pie-labels" id="dalton-pie-labels" role="list" hidden>${gases.map(({ symbol, percentage, color }) => `<li><i style="--gas:${color}" aria-hidden="true"></i>${symbol} ${percentage}</li>`).join("")}</ul>
+            <span id="dalton-caption-text">The moving dots represent a mixture. The bar shows each gas’s share of the total pressure.</span>
+          </figcaption>
         </figure>
         <div class="atmosphere-values">
           <h4>Tap a gas to see its contribution</h4>
@@ -162,8 +190,28 @@ export function atmospherePressureMarkup(gases) {
         </div>
       </div>
       <p><b>Dalton’s law</b> says the partial pressures of all the gases add up to the total pressure. The molecules of each gas contribute through their collisions.</p>
-      <nav class="lesson-navigation" aria-label="Dalton navigation"><button id="dalton-previous" type="button">← Previous</button><button class="mass-primary" type="button" disabled>Next →</button></nav>
-    </section>`;
+      <nav class="lesson-navigation" aria-label="Dalton navigation"><button id="dalton-previous" type="button">← Previous</button><button class="mass-primary" id="dalton-next" type="button">Next →</button></nav>
+    </section>
+    ${pressureReferenceMarkup()}`;
+}
+
+function makeGasPie(gases) {
+  let start = 0;
+  const ranges = [];
+  const dots = gases.flatMap(({ percentage, color }, group) => {
+    const share = parseFloat(percentage);
+    ranges.push(`${color} ${start}% ${start + share}%`);
+    const count = [31, 10, 4, 3][group];
+    const points = Array.from({ length: count }, (_, index) => {
+      const fraction = (index + .5) / count;
+      const angle = (start + share * fraction) * Math.PI / 50 - Math.PI / 2;
+      const radius = 18 + ((index * 13 + group * 5) % 23);
+      return { group, x: 50 + radius * Math.cos(angle), y: 50 + radius * Math.sin(angle) };
+    });
+    start += share;
+    return points;
+  });
+  return { gradient: `conic-gradient(${ranges.join(",")})`, dots };
 }
 
 function paintColumn(context, width, height, area, time) {
@@ -250,6 +298,9 @@ export function setupAtmospherePressure(root, gases, backToMercury) {
   const column = node("air-column-lesson");
   const whole = node("whole-atmosphere-lesson");
   const dalton = node("dalton-lesson");
+  const meters = node("pressure-meter-lesson");
+  const zero = node("pressure-zero-lesson");
+  const lungs = node("lung-pressure-lesson");
   const canvas = node("air-column-canvas");
   const context = canvas.getContext("2d");
   const slider = node("column-area");
@@ -289,7 +340,7 @@ export function setupAtmospherePressure(root, gases, backToMercury) {
 
   function show(panel, heading) {
     stop();
-    for (const screen of [column, whole, dalton]) screen.hidden = screen !== panel;
+    for (const screen of [column, whole, dalton, meters, zero, lungs]) screen.hidden = screen !== panel;
     node(heading).focus({ preventScroll: true });
   }
 
@@ -342,6 +393,207 @@ export function setupAtmospherePressure(root, gases, backToMercury) {
   node("whole-atmosphere-previous").addEventListener("click", showColumn);
   node("whole-atmosphere-next").addEventListener("click", () => show(dalton, "dalton-title"));
   node("dalton-previous").addEventListener("click", () => show(whole, "whole-atmosphere-title"));
+  const pieToggle = node("dalton-pie-toggle");
+  pieToggle.addEventListener("click", () => {
+    const pie = mixture.dataset.view !== "pie";
+    mixture.dataset.view = pie ? "pie" : "mixture";
+    pieToggle.setAttribute("aria-pressed", String(pie));
+    pieToggle.textContent = pie ? "Show mixture" : "Pie chart";
+    node("dalton-pie-labels").hidden = !pie;
+    node("dalton-caption-text").textContent = pie
+      ? "The slices show the exact shares in this model. The dots are a schematic guide."
+      : "The moving dots represent a mixture. The bar shows each gas’s share of the total pressure.";
+    mixture.setAttribute("aria-label", pie ? "Air molecules arranged in a labeled pie chart" : "Colored air molecules moving together in a chamber");
+  });
+  node("dalton-next").addEventListener("click", () => show(meters, "pressure-meter-title"));
+  node("pressure-meter-previous").addEventListener("click", () => show(dalton, "dalton-title"));
+  node("pressure-meter-next").addEventListener("click", () => show(zero, "pressure-zero-title"));
+  node("pressure-zero-previous").addEventListener("click", () => show(meters, "pressure-meter-title"));
+  node("pressure-zero-next").addEventListener("click", () => show(lungs, "lung-pressure-title"));
+  node("lung-pressure-previous").addEventListener("click", () => show(zero, "pressure-zero-title"));
+  setupPressureReferenceControls(node);
   updateArea();
   return { showColumn, stop };
+}
+
+const pressureReferenceStyles = `
+  .meter-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .pressure-meter { padding: 15px; text-align: center; border-radius: 20px; background: #0e3046ee; border: 1px solid #8bd9ed75; }
+  .pressure-meter > span { color: #d1ebf8; font-weight: 700; }
+  .meter-face { position: relative; isolation: isolate; width: min(100%, 245px); aspect-ratio: 1; margin: 10px auto;
+    border-radius: 50%; border: 3px solid #a3e7fb; background: radial-gradient(circle at 46% 33%, #225772, #0b2438 65%);
+    box-shadow: inset 0 0 25px #061a2f, 0 0 22px #51dcff38; }
+  .meter-face::before { content: ""; position: absolute; inset: 9%; border-radius: 50%; opacity: .8;
+    background: repeating-conic-gradient(from 240deg, #c5f4ff 0 1.5deg, transparent 1.5deg 10deg);
+    mask-image: radial-gradient(transparent 64%, #000 65% 71%, transparent 72%); }
+  .meter-needle { position: absolute; left: calc(50% - 2px); bottom: 50%; width: 4px; height: 35%;
+    background: #facc15; border-radius: 4px; box-shadow: 0 0 12px #facc15a1; transform-origin: 50% 100%;
+    transform: rotate(var(--meter-needle)); }
+  .meter-face::after { content: ""; position: absolute; top: 50%; left: 50%; width: 13px; height: 13px;
+    translate: -50% -50%; border-radius: 50%; background: #fde047; border: 3px solid #27465a; }
+  .pressure-meter strong { display: block; font-size: clamp(1.4rem, 5vw, 2.65rem); color: #fde047; font-variant-numeric: tabular-nums; }
+  .meter-reading { display: grid; gap: 3px; }
+  .meter-answer { padding: 11px; border-left: 3px solid #facc15; border-radius: 6px; background: #10354be8; }
+  .zero-reference-scales { display: grid; gap: 6px; padding: clamp(12px, 3vw, 23px); border: 1px solid #96daee99;
+    border-radius: 20px; background: #0b2a40e8; }
+  .zero-reference-scales h4 { margin: 0; color: #e7f8ff; }
+  .zero-scale { position: relative; min-height: 100px; margin: 0 6px; }
+  .zero-scale-line { position: absolute; top: 36px; inset-inline: 0; height: 12px; border-block: 1px solid #92dcf0; border-radius: 7px;
+    background: repeating-linear-gradient(90deg, #7cd4ef83 0 1px, transparent 1px 4%); }
+  .zero-scale .zero-marker { position: absolute; top: 24px; width: 2px; height: 33px; background: #b2eeff; }
+  .zero-scale .reference-marker { left: 76%; background: #facc15; box-shadow: 0 0 12px #facc15b3; }
+  .zero-label { position: absolute; top: 57px; color: #c9e9f6; font-size: .83rem; font-weight: 650; }
+  .zero-label.reference { left: 76%; translate: -50%; color: #fde047; text-align: center; }
+  .zero-reference-scales > p { color: #d6eff9; }
+  .lungs-stage { position: relative; display: grid; place-items: center; min-height: clamp(240px, 43vh, 360px);
+    overflow: hidden; border-radius: 14px; background: radial-gradient(ellipse at 50% 95%, #214e68, #081e32 77%); }
+  .lungs-drawing { --lung-scale: 1; position: relative; width: min(92%, 315px); aspect-ratio: 1.22;
+    background: radial-gradient(ellipse at 50% 62%, #75dafa22, transparent 68%); }
+  .lung-lobe { position: absolute; top: 32%; width: 36%; height: 59%; border: 2px solid #fbc2d9;
+    background: radial-gradient(ellipse at 40% 33%, #ffd1e4aa, #cc6c9dd0 60%, #702e5de6);
+    box-shadow: inset 0 0 19px #ffb1d075, 0 0 22px #ed96c050; transition: transform .25s ease; }
+  .lung-lobe.left { left: 11%; border-radius: 71% 34% 46% 41% / 77% 48% 45% 34%;
+    transform: rotate(10deg) scale(var(--lung-scale)); }
+  .lung-lobe.right { right: 11%; border-radius: 34% 71% 41% 46% / 48% 77% 34% 45%;
+    transform: rotate(-10deg) scale(var(--lung-scale)); }
+  .lung-airway { position: absolute; z-index: 1; top: 8%; left: 50%; translate: -50%; width: 19px; height: 43%;
+    border: 2px solid #bdeafa; border-radius: 9px 9px 4px 4px; background: repeating-linear-gradient(#1b5670 0 8px, #8ad1e499 9px 10px); }
+  .lung-branch { position: absolute; z-index: 1; top: 47%; left: 50%; width: 10px; height: 29%; border-radius: 8px;
+    background: #9edcf0bc; transform-origin: 50% 0%; }
+  .lung-branch.left { transform: rotate(41deg); }
+  .lung-branch.right { transform: rotate(-41deg); }
+  .lung-air-particle { position: absolute; z-index: 2; width: 6px; height: 6px; left: calc(50% - 3px); top: 5%; border-radius: 50%;
+    background: #fde047; box-shadow: 0 0 8px #facc15; animation: lung-air 1s var(--delay) linear infinite; }
+  [data-phase="rest"] .lung-air-particle { display: none; }
+  [data-phase="expiration"] .lung-air-particle { animation-direction: reverse; }
+  @keyframes lung-air { from { top: 2%; opacity: .2; } 20%, 75% { opacity: 1; } to { top: 49%; opacity: .12; } }
+  .lung-phase { position: absolute; bottom: 10px; left: 10px; padding: 4px 9px; border-radius: 6px; background: #061d2de8;
+    border: 1px solid #9be1f0a1; color: #fff8c2; font-size: .88rem; font-weight: 700; }
+  .lung-slider-ticks { display: flex; justify-content: space-between; color: #c1e7f7; font-size: .78rem; }
+  .lung-equivalent { display: block; font-size: .82rem; color: #cae6f5; font-weight: 550; }
+  @media (max-width: 460px) {
+    .pressure-meter { padding: 8px; }
+    .meter-face { max-width: 155px; }
+    .zero-label.reference { translate: -65%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lung-lobe { transition: none; }
+    .lung-air-particle { animation: none; top: 24%; }
+  }
+`;
+
+function pressureReferenceMarkup() {
+  return `<style>${pressureReferenceStyles}</style>
+    <section class="mass-demo atmosphere-detail" id="pressure-meter-lesson" aria-labelledby="pressure-meter-title" hidden>
+      <header><h3 id="pressure-meter-title" tabindex="-1">Which pressure meter is wrong?</h3><span class="atmosphere-context">Same atmosphere · Standard sea level</span></header>
+      <div class="meter-pair">
+        ${[["A", "68deg", "760 mmHg"], ["B", "0deg", "0 mmHg"]].map(([letter, needle, reading]) => `
+          <div class="pressure-meter"><span>Meter ${letter}</span><div class="meter-face" style="--meter-needle:${needle}" aria-hidden="true"><i class="meter-needle"></i></div>
+            <div class="meter-reading"><strong>${reading}</strong><span id="meter-reference-${letter}" hidden>${letter === "A" ? "Absolute pressure" : "Gauge pressure"}</span></div>
+          </div>`).join("")}
+      </div>
+      <div class="mass-controls"><button id="reveal-meters" class="mass-primary" type="button" aria-controls="meter-answer" aria-expanded="false">Reveal the answer</button></div>
+      <p class="meter-answer" id="meter-answer" role="status" hidden><b>Both meters are right.</b> They measure the same atmosphere from different zero points.</p>
+      <nav class="lesson-navigation" aria-label="Pressure meters navigation"><button id="pressure-meter-previous" type="button">← Previous</button><button class="mass-primary" id="pressure-meter-next" type="button">Next →</button></nav>
+    </section>
+    <section class="mass-demo atmosphere-detail" id="pressure-zero-lesson" aria-labelledby="pressure-zero-title" hidden>
+      <header><h3 id="pressure-zero-title" tabindex="-1">Where did we place our zero?</h3></header>
+      <div class="zero-reference-scales">
+        <h4>Absolute pressure</h4><p>Zero is a perfect vacuum.</p>
+        <div class="zero-scale" role="img" aria-label="Absolute scale starts at zero in a vacuum and reads 760 millimetres of mercury at standard sea level">
+          <div class="zero-scale-line"></div><i class="zero-marker"></i><i class="zero-marker reference-marker"></i>
+          <span class="zero-label">0 mmHg · Vacuum</span><span class="zero-label reference">760 mmHg · Atmosphere</span>
+        </div>
+        <h4>Gauge pressure</h4><p>Zero is the surrounding atmosphere.</p>
+        <div class="zero-scale" role="img" aria-label="Gauge scale reads minus 760 millimetres of mercury in a vacuum and zero at the same atmosphere">
+          <div class="zero-scale-line"></div><i class="zero-marker"></i><i class="zero-marker reference-marker"></i>
+          <span class="zero-label">−760 mmHg · Vacuum</span><span class="zero-label reference">0 mmHg · Atmosphere</span>
+        </div>
+      </div>
+      <p>The yellow marks line up at the same atmospheric pressure. Each scale counts from a different zero.</p>
+      <nav class="lesson-navigation" aria-label="Pressure zero navigation"><button id="pressure-zero-previous" type="button">← Previous</button><button class="mass-primary" id="pressure-zero-next" type="button">Next →</button></nav>
+    </section>
+    <section class="mass-demo atmosphere-detail" id="lung-pressure-lesson" aria-labelledby="lung-pressure-title" hidden>
+      <header><h3 id="lung-pressure-title" tabindex="-1">Control lung pressure</h3><span class="atmosphere-context">Atmosphere at standard sea level · 760 mmHg</span></header>
+      <div class="atmosphere-split">
+        <figure class="atmosphere-figure">
+          <div class="lungs-stage" id="lung-stage" data-phase="expiration" role="img" aria-label="Schematic lungs with particles showing airflow through an open airway">
+            <div class="lungs-drawing" id="lungs-drawing" aria-hidden="true">
+              <i class="lung-lobe left"></i><i class="lung-lobe right"></i><i class="lung-airway"></i><i class="lung-branch left"></i><i class="lung-branch right"></i>
+              ${[0, 210, 420, 630].map(delay => `<i class="lung-air-particle" style="--delay:-${delay}ms"></i>`).join("")}
+            </div>
+            <span class="lung-phase" id="lung-phase">↑ Air flows out</span>
+          </div>
+          <figcaption>Spontaneous breathing with an open airway. Lung expansion is schematic.</figcaption>
+        </figure>
+        <div class="atmosphere-values">
+          <label class="volume-control" for="lung-gauge-control">Alveolar gauge pressure <output id="lung-slider-value" for="lung-gauge-control">+1 cmH₂O</output>
+            <input id="lung-gauge-control" type="range" min="-3" max="3" step="0.1" value="1" aria-label="Alveolar gauge pressure">
+          </label>
+          <div class="lung-slider-ticks" aria-hidden="true"><span>−3</span><span>0</span><span>+3 cmH₂O</span></div>
+          <div class="area-presets" role="group" aria-label="Breathing examples">
+            <button type="button" data-lung-pressure="-1" aria-pressed="false">Inspiration</button>
+            <button type="button" data-lung-pressure="0" aria-pressed="false">Rest</button>
+            <button type="button" data-lung-pressure="1" aria-pressed="true">Expiration</button>
+          </div>
+          <dl class="atmosphere-stats" aria-live="polite" aria-atomic="true">
+            <div><dt>Absolute alveolar pressure</dt><dd><span id="alveolar-absolute">760.74 mmHg</span><span class="lung-equivalent" id="alveolar-water"></span></dd></div>
+            <div class="unchanged-pressure"><dt>Gauge alveolar pressure</dt><dd id="alveolar-gauge">+1 cmH₂O</dd></div>
+          </dl>
+          <p id="lung-explanation" aria-live="polite"></p>
+        </div>
+      </div>
+      <nav class="lesson-navigation" aria-label="Lung pressure navigation"><button id="lung-pressure-previous" type="button">← Previous</button><button class="mass-primary" type="button" disabled>Next →</button></nav>
+    </section>`;
+}
+
+function setupPressureReferenceControls(node) {
+  const reveal = node("reveal-meters");
+  reveal.addEventListener("click", () => {
+    for (const id of ["meter-answer", "meter-reference-A", "meter-reference-B"]) node(id).hidden = false;
+    reveal.setAttribute("aria-expanded", "true");
+    reveal.hidden = true;
+    const next = node("pressure-meter-next");
+    next.focus({ preventScroll: true });
+  });
+
+  const slider = node("lung-gauge-control");
+  const stage = node("lung-stage");
+  const drawing = node("lungs-drawing");
+  const presets = [...node("lung-pressure-lesson").querySelectorAll("[data-lung-pressure]")];
+  const centimetreOfWaterInPascals = 98.0665;
+  const flowByPhase = {
+    inspiration: ["↓ Air flows in", "Alveolar pressure is lower than atmospheric pressure. Air flows into the lungs."],
+    rest: ["No net airflow", "Alveolar pressure equals atmospheric pressure. There is no net airflow."],
+    expiration: ["↑ Air flows out", "Alveolar pressure is higher than atmospheric pressure. Air flows out of the lungs."],
+  };
+
+  function updatePressure() {
+    const gauge = slider.valueAsNumber;
+    const absolutePa = seaLevelPascals + gauge * centimetreOfWaterInPascals;
+    const absoluteMmHg = absolutePa / seaLevelPascals * seaLevelMillimetres;
+    const signed = gauge < 0 ? `−${Math.abs(gauge)}` : gauge > 0 ? `+${gauge}` : "0";
+    const gaugeReading = `${signed} cmH₂O`;
+    const phase = gauge < 0 ? "inspiration" : gauge > 0 ? "expiration" : "rest";
+    const [flow, explanation] = flowByPhase[phase];
+    node("lung-slider-value").textContent = gaugeReading;
+    node("alveolar-gauge").textContent = gaugeReading;
+    node("alveolar-absolute").textContent = `${Number(absoluteMmHg.toFixed(2))} mmHg`;
+    node("alveolar-water").textContent = `≈ ${formatInteger.format(absolutePa / centimetreOfWaterInPascals)} cmH₂O`;
+    node("lung-phase").textContent = flow;
+    node("lung-explanation").textContent = explanation;
+    stage.dataset.phase = phase;
+    drawing.style.setProperty("--lung-scale", 1 - gauge * .033);
+    slider.setAttribute("aria-valuetext", gaugeReading);
+    for (const button of presets) {
+      button.setAttribute("aria-pressed", String(Number(button.dataset.lungPressure) === gauge));
+    }
+  }
+
+  slider.addEventListener("input", updatePressure);
+  for (const preset of presets) preset.addEventListener("click", () => {
+    slider.value = preset.dataset.lungPressure;
+    updatePressure();
+  });
+  updatePressure();
 }
